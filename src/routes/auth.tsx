@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ShieldCheck } from "lucide-react";
 
 const searchSchema = z.object({
-  mode: z.enum(["signin", "signup"]).optional(),
+  mode: z.enum(["signin", "signup", "forgot", "reset"]).optional(),
   next: z.string().optional(),
 });
 
@@ -32,22 +32,50 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">(search.mode === "signup" ? "signup" : "signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(
+    search.mode === "signup" || search.mode === "forgot" || search.mode === "reset"
+      ? search.mode
+      : "signin",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
+    // Supabase sends password-reset users back with a recovery token in the URL hash.
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setMode("reset");
     });
-  }, [navigate, search.next]);
+    if (mode === "reset") return () => sub.subscription.unsubscribe();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user && mode !== "reset") navigate({ to: (search.next as any) || "/dashboard", replace: true });
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [navigate, search.next, mode]);
 
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      if (mode === "signup") {
+      if (mode === "forgot") {
+        const parsed = z.object({ email: z.string().trim().email() }).safeParse({ email });
+        if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+        const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+          redirectTo: window.location.origin + "/auth?mode=reset",
+        });
+        if (error) throw error;
+        toast.success("Check your inbox for a reset link");
+        setMode("signin");
+      } else if (mode === "reset") {
+        const parsed = z.object({
+          password: z.string().min(8, "Password must be at least 8 characters"),
+        }).safeParse({ password });
+        if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+        const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+        if (error) throw error;
+        toast.success("Password updated");
+        navigate({ to: "/dashboard", replace: true });
+      } else if (mode === "signup") {
         const parsed = z.object({
           email: z.string().trim().email(),
           password: z.string().min(8, "Password must be at least 8 characters"),
@@ -104,36 +132,67 @@ function AuthPage() {
       <div className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>{mode === "signup" ? "Create your account" : "Welcome back"}</CardTitle>
+            <CardTitle>
+              {mode === "signup"
+                ? "Create your account"
+                : mode === "forgot"
+                ? "Reset your password"
+                : mode === "reset"
+                ? "Set a new password"
+                : "Welcome back"}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
-              Continue with Google
-            </Button>
-            <div className="relative text-center text-xs text-muted-foreground">
-              <span className="bg-card px-2 relative z-10">or with email</span>
-              <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-border" />
-            </div>
+            {mode !== "forgot" && mode !== "reset" && (
+              <>
+                <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
+                  Continue with Google
+                </Button>
+                <div className="relative text-center text-xs text-muted-foreground">
+                  <span className="bg-card px-2 relative z-10">or with email</span>
+                  <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-border" />
+                </div>
+              </>
+            )}
             <form onSubmit={handleEmail} className="space-y-3">
-              <div className="grid gap-1">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div className="grid gap-1">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} />
-              </div>
+              {mode !== "reset" && (
+                <div className="grid gap-1">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+              )}
+              {mode !== "forgot" && (
+                <div className="grid gap-1">
+                  <Label htmlFor="password">{mode === "reset" ? "New password" : "Password"}</Label>
+                  <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} />
+                </div>
+              )}
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+                {loading
+                  ? "Please wait…"
+                  : mode === "signup"
+                  ? "Create account"
+                  : mode === "forgot"
+                  ? "Send reset link"
+                  : mode === "reset"
+                  ? "Update password"
+                  : "Sign in"}
               </Button>
             </form>
-            <p className="text-center text-sm text-muted-foreground">
-              {mode === "signup" ? (
-                <>Already have an account? <button className="text-primary" onClick={() => setMode("signin")}>Sign in</button></>
-              ) : (
-                <>New here? <button className="text-primary" onClick={() => setMode("signup")}>Create an account</button></>
+            <div className="text-center text-sm text-muted-foreground space-y-1">
+              {mode === "signin" && (
+                <>
+                  <p><button className="text-primary" onClick={() => setMode("forgot")}>Forgot password?</button></p>
+                  <p>New here? <button className="text-primary" onClick={() => setMode("signup")}>Create an account</button></p>
+                </>
               )}
-            </p>
+              {mode === "signup" && (
+                <p>Already have an account? <button className="text-primary" onClick={() => setMode("signin")}>Sign in</button></p>
+              )}
+              {(mode === "forgot" || mode === "reset") && (
+                <p><button className="text-primary" onClick={() => setMode("signin")}>Back to sign in</button></p>
+              )}
+            </div>
             <p className="text-center text-xs text-muted-foreground">
               By continuing, you agree to our <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.
             </p>

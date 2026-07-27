@@ -7,7 +7,7 @@ export const listMyAccounts = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("account_members")
-      .select("role, account:accounts(id, name, account_type, plan_code, created_at)")
+      .select("role, account:accounts(id, name, account_type, plan_code, created_at, deletion_requested_at)")
       .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return (data ?? [])

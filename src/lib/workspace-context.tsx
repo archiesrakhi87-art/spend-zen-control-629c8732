@@ -6,6 +6,7 @@ type Account = {
   account_type: "business" | "personal";
   plan_code: string;
   role?: string;
+  deletion_requested_at?: string | null;
 };
 
 type Ctx = {

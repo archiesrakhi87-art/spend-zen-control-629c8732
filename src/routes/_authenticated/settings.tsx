@@ -1,17 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, LogOut, ShieldCheck, Mail } from "lucide-react";
+import { Download, LogOut, ShieldCheck, Mail, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
 import { supabase } from "@/integrations/supabase/client";
-import { exportMyData, getNotificationPrefs, upsertNotificationPref } from "@/lib/settings.functions";
+import {
+  exportMyData,
+  getNotificationPrefs,
+  upsertNotificationPref,
+  requestAccountDeletion,
+  cancelAccountDeletion,
+} from "@/lib/settings.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -29,6 +46,9 @@ function Settings() {
   const exp = useServerFn(exportMyData);
   const getPrefs = useServerFn(getNotificationPrefs);
   const upsertPref = useServerFn(upsertNotificationPref);
+  const reqDel = useServerFn(requestAccountDeletion);
+  const cancelDel = useServerFn(cancelAccountDeletion);
+  const qc = useQueryClient();
   const [renewalDays, setRenewalDays] = useState(3);
   const [priceIncPct, setPriceIncPct] = useState(10);
   const [renewalOn, setRenewalOn] = useState(true);
@@ -74,7 +94,29 @@ function Settings() {
     window.location.href = "/auth";
   }
 
+  const requestDelMut = useMutation({
+    mutationFn: () => reqDel({ data: { account_id: currentAccount!.id } }),
+    onSuccess: () => {
+      toast.success("Workspace scheduled for deletion in 30 days");
+      qc.invalidateQueries({ queryKey: ["my-accounts"] });
+      window.location.reload();
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+  const cancelDelMut = useMutation({
+    mutationFn: () => cancelDel({ data: { account_id: currentAccount!.id } }),
+    onSuccess: () => {
+      toast.success("Deletion cancelled");
+      qc.invalidateQueries({ queryKey: ["my-accounts"] });
+      window.location.reload();
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   if (!currentAccount) return null;
+
+  const deletionAt = currentAccount.deletion_requested_at ? new Date(currentAccount.deletion_requested_at) : null;
+  const deletesOn = deletionAt ? new Date(deletionAt.getTime() + 30 * 86400000) : null;
 
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-3xl">
@@ -82,6 +124,23 @@ function Settings() {
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-muted-foreground">Manage notifications, workspace, and your account.</p>
       </div>
+
+      {deletesOn && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="pt-6 flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
+            <div className="flex-1">
+              <div className="font-medium">This workspace is scheduled for deletion</div>
+              <p className="text-sm text-muted-foreground">
+                All data will be permanently removed on {deletesOn.toLocaleDateString()}. You can restore it any time before then.
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => cancelDelMut.mutate()} disabled={cancelDelMut.isPending}>
+              Cancel deletion
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle>Notifications</CardTitle></CardHeader>
@@ -151,6 +210,42 @@ function Settings() {
             </div>
             <Button variant="outline" onClick={signOut}><LogOut className="h-4 w-4" /> Sign out</Button>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-destructive/40">
+        <CardHeader><CardTitle className="text-destructive">Danger zone</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="font-medium">Delete this workspace</div>
+              <div className="text-sm text-muted-foreground">
+                Schedules deletion in 30 days. You can cancel any time before then to restore access.
+              </div>
+            </div>
+            {!deletionAt && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive">Delete workspace</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete “{currentAccount.name}”?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      We'll keep your data for 30 days so you can recover it. After that it's permanently removed.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => requestDelMut.mutate()}>Schedule deletion</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground pt-2 border-t">
+            Forgot your password? Use the “Forgot password?” link on the sign-in page — we'll email you a reset link.
+          </p>
         </CardContent>
       </Card>
     </div>
