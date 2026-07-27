@@ -1,0 +1,68 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const accountIdSchema = z.object({ account_id: z.string().uuid() });
+
+export const getNotificationPrefs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("notification_prefs")
+      .select("*")
+      .eq("account_id", data.account_id)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+const prefSchema = z.object({
+  account_id: z.string().uuid(),
+  channel: z.string().default("email"),
+  threshold_type: z.enum(["renewal_days_before", "price_increase_pct"]),
+  threshold_value: z.number(),
+  enabled: z.boolean().default(true),
+});
+
+export const upsertNotificationPref = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => prefSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("notification_prefs")
+      .upsert(
+        {
+          user_id: context.userId,
+          account_id: data.account_id,
+          channel: data.channel,
+          threshold_type: data.threshold_type,
+          threshold_value: data.threshold_value,
+          enabled: data.enabled,
+        },
+        { onConflict: "user_id,account_id,channel,threshold_type" },
+      )
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const exportMyData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [{ data: accounts }, { data: subs }, { data: prefs }, { data: members }] = await Promise.all([
+      context.supabase.from("accounts").select("*"),
+      context.supabase.from("subscriptions").select("*"),
+      context.supabase.from("notification_prefs").select("*"),
+      context.supabase.from("account_members").select("*"),
+    ]);
+    return {
+      exported_at: new Date().toISOString(),
+      user_id: context.userId,
+      accounts: accounts ?? [],
+      account_members: members ?? [],
+      subscriptions: subs ?? [],
+      notification_prefs: prefs ?? [],
+    };
+  });
