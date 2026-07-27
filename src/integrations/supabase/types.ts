@@ -54,6 +54,7 @@ export type Database = {
           account_type: Database["public"]["Enums"]["account_type"]
           created_at: string
           created_by: string
+          deletion_requested_at: string | null
           id: string
           name: string
           plan_code: string
@@ -63,6 +64,7 @@ export type Database = {
           account_type: Database["public"]["Enums"]["account_type"]
           created_at?: string
           created_by: string
+          deletion_requested_at?: string | null
           id?: string
           name: string
           plan_code: string
@@ -72,6 +74,7 @@ export type Database = {
           account_type?: Database["public"]["Enums"]["account_type"]
           created_at?: string
           created_by?: string
+          deletion_requested_at?: string | null
           id?: string
           name?: string
           plan_code?: string
@@ -221,6 +224,7 @@ export type Database = {
           created_by: string
           currency: string
           id: string
+          last_used_at: string | null
           next_renewal_date: string | null
           notes: string | null
           owner_user_id: string | null
@@ -237,6 +241,7 @@ export type Database = {
           created_by?: string
           currency?: string
           id?: string
+          last_used_at?: string | null
           next_renewal_date?: string | null
           notes?: string | null
           owner_user_id?: string | null
@@ -253,6 +258,7 @@ export type Database = {
           created_by?: string
           currency?: string
           id?: string
+          last_used_at?: string | null
           next_renewal_date?: string | null
           notes?: string | null
           owner_user_id?: string | null

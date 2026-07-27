@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Search, Pencil, Trash2, Receipt } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +28,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
-import { listSubscriptions, deleteSubscription } from "@/lib/subscriptions.functions";
+import { listSubscriptions, deleteSubscription, markSubscriptionUsed } from "@/lib/subscriptions.functions";
 import { SubscriptionDialog } from "@/components/app/SubscriptionDialog";
 import { SUBSCRIPTION_CATEGORIES } from "@/lib/categories";
 import { formatMoney, formatDate, monthlyEquivalent } from "@/lib/format";
+import { DEFAULT_UNUSED_DAYS } from "@/lib/settings.functions";
+
+function daysSince(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.now() - new Date(iso).getTime();
+  return Math.floor(ms / 86400000);
+}
 
 export const Route = createFileRoute("/_authenticated/subscriptions")({
   head: () => ({
@@ -48,6 +55,7 @@ function Subscriptions() {
   const { currentAccount } = useWorkspace();
   const fetch = useServerFn(listSubscriptions);
   const del = useServerFn(deleteSubscription);
+  const markUsed = useServerFn(markSubscriptionUsed);
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [category, setCategory] = useState<string>("all");
@@ -77,6 +85,15 @@ function Subscriptions() {
       toast.success("Subscription deleted");
       qc.invalidateQueries({ queryKey: ["subscriptions", currentAccount?.id] });
       setConfirmDel(null);
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const usedMut = useMutation({
+    mutationFn: (id: string) => markUsed({ data: { id } }),
+    onSuccess: () => {
+      toast.success("Marked as used today");
+      qc.invalidateQueries({ queryKey: ["subscriptions", currentAccount?.id] });
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -138,12 +155,16 @@ function Subscriptions() {
                 <TableHead>Cycle</TableHead>
                 <TableHead>Monthly</TableHead>
                 <TableHead>Next renewal</TableHead>
+                  <TableHead>Last used</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-24" />
+                  <TableHead className="w-32" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((s: any) => (
+              {filtered.map((s: any) => {
+                const since = daysSince(s.last_used_at);
+                const unused = s.status === "active" && (since === null || since >= DEFAULT_UNUSED_DAYS);
+                return (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.vendor}</TableCell>
                   <TableCell className="text-muted-foreground">{s.category}</TableCell>
@@ -152,9 +173,22 @@ function Subscriptions() {
                   <TableCell>{formatMoney(monthlyEquivalent(s.cost_cents, s.billing_cycle))}</TableCell>
                   <TableCell>{formatDate(s.next_renewal_date)}</TableCell>
                   <TableCell>
+                    {unused ? (
+                      <Badge variant="destructive" className="gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {since === null ? "Never" : `${since}d ago`}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-sm">{since === 0 ? "Today" : `${since}d ago`}</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
                     <Badge variant={s.status === "active" ? "default" : s.status === "trial" ? "secondary" : "outline"}>{s.status}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
+                    <Button size="icon" variant="ghost" title="Mark as used today" onClick={() => usedMut.mutate(s.id)} disabled={usedMut.isPending}>
+                      <CheckCircle2 className="h-4 w-4" />
+                    </Button>
                     <Button size="icon" variant="ghost" onClick={() => { setEditing(s); setDialogOpen(true); }}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -163,7 +197,8 @@ function Subscriptions() {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         )}

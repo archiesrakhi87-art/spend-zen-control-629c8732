@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, TrendingUp, CalendarClock, Wallet, PiggyBank } from "lucide-react";
+import { Plus, TrendingUp, CalendarClock, Wallet, PiggyBank, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +11,12 @@ import { useWorkspace } from "@/lib/workspace-context";
 import { listSubscriptions } from "@/lib/subscriptions.functions";
 import { formatMoney, monthlyEquivalent, annualEquivalent, daysUntil, formatDate } from "@/lib/format";
 import { SubscriptionDialog } from "@/components/app/SubscriptionDialog";
+import { DEFAULT_UNUSED_DAYS } from "@/lib/settings.functions";
+
+function daysSince(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+}
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -52,12 +58,17 @@ function Dashboard() {
     (dupMap[k] ||= []).push(s);
   });
   const duplicates = Object.values(dupMap).filter((g) => g.length > 1);
+  const unusedSubs = active.filter((s: any) => {
+    const d = daysSince(s.last_used_at);
+    return d === null || d >= DEFAULT_UNUSED_DAYS;
+  });
   const potentialSavings =
     paused.reduce((s: number, x: any) => s + monthlyEquivalent(x.cost_cents, x.billing_cycle), 0) +
     duplicates.reduce(
       (s: number, g: any[]) => s + g.slice(1).reduce((ss, x) => ss + monthlyEquivalent(x.cost_cents, x.billing_cycle), 0),
       0,
-    );
+    ) +
+    unusedSubs.reduce((s: number, x: any) => s + monthlyEquivalent(x.cost_cents, x.billing_cycle), 0);
 
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-7xl">
@@ -122,15 +133,40 @@ function Dashboard() {
             <CardTitle>Savings signals</CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-3">
+            <SignalRow label={`Unused ≥ ${DEFAULT_UNUSED_DAYS}d`} value={unusedSubs.length} />
             <SignalRow label="Duplicate vendors" value={duplicates.length} />
             <SignalRow label="Paused subscriptions" value={paused.length} />
             <SignalRow label="Trials active" value={active.filter((s: any) => s.status === "trial").length} />
             <p className="text-xs text-muted-foreground pt-2 border-t">
-              We estimate potential savings from paused and duplicate subscriptions. Full insights on the Insights tab.
+              Potential savings estimate includes paused, duplicate, and unused subscriptions. Mark items as used in the Subscriptions tab to keep this accurate.
             </p>
           </CardContent>
         </Card>
       </div>
+
+      {unusedSubs.length > 0 && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              Possibly unused subscriptions
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm space-y-2">
+            <p className="text-muted-foreground">
+              No activity in the last {DEFAULT_UNUSED_DAYS} days. Consider cancelling — or open Subscriptions and mark them used to dismiss.
+            </p>
+            <ul className="divide-y divide-border">
+              {unusedSubs.slice(0, 5).map((s: any) => (
+                <li key={s.id} className="flex items-center justify-between py-2">
+                  <span className="font-medium">{s.vendor}</span>
+                  <span className="text-muted-foreground">{formatMoney(monthlyEquivalent(s.cost_cents, s.billing_cycle))}/mo</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <SubscriptionDialog
         open={addOpen}
