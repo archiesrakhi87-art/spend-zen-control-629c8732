@@ -218,7 +218,7 @@ function CTA() {
       <div className="rounded-2xl bg-primary text-primary-foreground p-10 text-center">
         <h2 className="text-3xl font-semibold">Take back control of recurring spend</h2>
         <p className="mt-3 opacity-80 max-w-xl mx-auto">
-          Try free for 1 month — no card required. Pay $20 once, own it for life.
+          Start free for 14 days — no card required. Upgrade when you need more seats, insights, or workflows.
         </p>
         <Button asChild size="lg" variant="secondary" className="mt-6">
           <Link to="/auth" search={{ mode: "signup" } as never}>
