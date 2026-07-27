@@ -281,18 +281,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_account_role: {
-        Args: {
-          _account_id: string
-          _roles: Database["public"]["Enums"]["app_role"][]
-          _user_id: string
-        }
-        Returns: boolean
-      }
-      is_account_member: {
-        Args: { _account_id: string; _user_id: string }
-        Returns: boolean
-      }
+      [_ in never]: never
     }
     Enums: {
       account_type: "business" | "personal"
