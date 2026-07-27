@@ -69,7 +69,7 @@ function Hero() {
           </Button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          1-month free trial, no card required · $20 once for lifetime access
+          Start free — no card required · Paid plans from $4.99/mo or $19/mo for teams
         </p>
       </div>
     </section>
