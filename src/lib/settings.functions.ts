@@ -4,6 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const accountIdSchema = z.object({ account_id: z.string().uuid() });
 
+const UNUSED_DAYS_DEFAULT = 60;
+export const DEFAULT_UNUSED_DAYS = UNUSED_DAYS_DEFAULT;
+
 export const getNotificationPrefs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => accountIdSchema.parse(d))
@@ -65,4 +68,32 @@ export const exportMyData = createServerFn({ method: "GET" })
       subscriptions: subs ?? [],
       notification_prefs: prefs ?? [],
     };
+  });
+
+export const requestAccountDeletion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("accounts")
+      .update({ deletion_requested_at: new Date().toISOString() })
+      .eq("id", data.account_id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const cancelAccountDeletion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("accounts")
+      .update({ deletion_requested_at: null })
+      .eq("id", data.account_id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
   });
