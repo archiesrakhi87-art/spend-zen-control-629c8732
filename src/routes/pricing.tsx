@@ -1,59 +1,86 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Check, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
-import { PricingTable } from "@/components/marketing/PricingTable";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { UpgradeModal } from "@/components/app/UpgradeModal";
-import { listBillingPlans } from "@/lib/plans.functions";
-
-const plansQuery = () =>
-  queryOptions({
-    queryKey: ["billing_plans"],
-    queryFn: () => listBillingPlans(),
-  });
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — SubSense" },
-      { name: "description", content: "Simple, transparent pricing for individuals, households, and teams. Start free." },
+      { name: "description", content: "One-time $20 for lifetime access to SubSense. Start with a 1-month free trial — no card required." },
       { property: "og:title", content: "SubSense Pricing" },
-      { property: "og:description", content: "Simple, transparent pricing for individuals, households, and teams." },
+      { property: "og:description", content: "One-time $20 for lifetime access. 1-month free trial." },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(plansQuery()),
   component: Pricing,
 });
 
+const LIFETIME_FEATURES = [
+  "Unlimited subscriptions",
+  "Renewal & price-increase alerts",
+  "Spend insights & duplicate detection",
+  "Business & household workspaces",
+  "Exportable reports (CSV / JSON)",
+  "All future updates included",
+];
+
 function Pricing() {
-  const { data } = useSuspenseQuery(plansQuery());
-  const [openUpgrade, setOpenUpgrade] = useState<string | null>(null);
+  const [openUpgrade, setOpenUpgrade] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <section className="mx-auto max-w-6xl px-6 py-20">
+      <section className="mx-auto max-w-3xl px-6 py-20">
         <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">Pricing that grows with you</h1>
+          <Badge variant="secondary" className="mb-4">
+            <Sparkles className="h-3 w-3 mr-1" /> One price. Forever.
+          </Badge>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
+            $20 once. Yours for life.
+          </h1>
           <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
-            Start free. Upgrade when you outgrow it. Cancel anytime — no dark patterns.
+            Try SubSense free for 1 month — no credit card required. Love it? Pay $20 once and keep every feature forever. No subscriptions, no upsells.
           </p>
         </div>
-        <PricingTable
-          plans={data as any}
-          onSelect={(code) => {
-            const plan = (data as any).find((p: any) => p.code === code);
-            if (plan?.is_contact_sales) {
-              window.location.href = "mailto:sales@subsense.app?subject=Enterprise%20inquiry";
-              return;
-            }
-            setOpenUpgrade(plan?.name ?? code);
-          }}
-        />
+
+        <Card className="border-accent shadow-lg relative max-w-md mx-auto">
+          <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-accent text-accent-foreground">
+            <Sparkles className="h-3 w-3 mr-1" /> Lifetime deal
+          </Badge>
+          <CardHeader className="text-center pt-8">
+            <div className="text-sm text-muted-foreground">SubSense Lifetime</div>
+            <div className="mt-2 flex items-baseline justify-center gap-1">
+              <span className="text-5xl font-semibold">$20</span>
+              <span className="text-sm text-muted-foreground">one-time</span>
+            </div>
+            <div className="mt-2 text-sm text-accent font-medium">
+              1-month free trial — no card required
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <ul className="space-y-2 text-sm">
+              {LIFETIME_FEATURES.map((f) => (
+                <li key={f} className="flex gap-2">
+                  <Check className="h-4 w-4 text-accent flex-shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <Button className="w-full" onClick={() => setOpenUpgrade(true)}>
+              Start 1-month free trial
+            </Button>
+            <p className="text-xs text-center text-muted-foreground">
+              Cancel anytime during the trial. If you keep it, one payment of $20 unlocks lifetime access.
+            </p>
+          </CardContent>
+        </Card>
       </section>
-      <UpgradeModal open={!!openUpgrade} onOpenChange={(o) => !o && setOpenUpgrade(null)} planName={openUpgrade ?? undefined} />
+      <UpgradeModal open={openUpgrade} onOpenChange={setOpenUpgrade} planName="SubSense Lifetime" />
       <SiteFooter />
     </div>
   );

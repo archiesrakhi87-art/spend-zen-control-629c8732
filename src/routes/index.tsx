@@ -69,7 +69,7 @@ function Hero() {
           </Button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Free forever for up to 5 subscriptions · Works for teams and households
+          1-month free trial, no card required · $20 once for lifetime access
         </p>
       </div>
     </section>
@@ -218,7 +218,7 @@ function CTA() {
       <div className="rounded-2xl bg-primary text-primary-foreground p-10 text-center">
         <h2 className="text-3xl font-semibold">Take back control of recurring spend</h2>
         <p className="mt-3 opacity-80 max-w-xl mx-auto">
-          Start free, no credit card. Upgrade when you outgrow the free plan.
+          Try free for 1 month — no card required. Pay $20 once, own it for life.
         </p>
         <Button asChild size="lg" variant="secondary" className="mt-6">
           <Link to="/auth" search={{ mode: "signup" } as never}>
