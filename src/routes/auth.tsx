@@ -46,10 +46,11 @@ function AuthPage() {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("reset");
     });
-    if (mode === "reset") return () => sub.subscription.unsubscribe();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user && mode !== "reset") navigate({ to: (search.next as any) || "/dashboard", replace: true });
-    });
+    if (mode !== "reset") {
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
+      });
+    }
     return () => sub.subscription.unsubscribe();
   }, [navigate, search.next, mode]);
 
