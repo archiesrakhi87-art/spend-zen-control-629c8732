@@ -1,5 +1,5 @@
 
-# SubSense — Lean MVP
+# Subly — Lean MVP
 
 Trustworthy fintech-blue palette (deep navy, indigo, accent #3B82F6, off-white). React + Tailwind v4 + TanStack Start + Lovable Cloud. No bank linking — hero message.
 

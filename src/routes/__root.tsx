@@ -79,14 +79,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SubSense — Subscription Spend Management without Bank Linking" },
+      { title: "Subly — Subscription Spend Management without Bank Linking" },
       {
         name: "description",
         content:
           "Track, control, and optimize recurring subscriptions for teams and households. No bank account linking required.",
       },
-      { name: "author", content: "SubSense" },
-      { property: "og:title", content: "SubSense — Subscription Spend Management" },
+      { name: "author", content: "Subly" },
+      { property: "og:title", content: "Subly — Subscription Spend Management" },
       {
         property: "og:description",
         content: "Take control of SaaS, streaming, and household subscriptions — without connecting your bank.",

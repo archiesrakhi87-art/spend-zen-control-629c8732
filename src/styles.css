@@ -63,7 +63,7 @@
 
 :root {
   --radius: 0.625rem;
-  /* SubSense — trustworthy fintech blue */
+  /* Subly — trustworthy fintech blue */
   --background: oklch(0.985 0.005 250);
   --foreground: oklch(0.18 0.04 260);
   --card: oklch(1 0 0);
