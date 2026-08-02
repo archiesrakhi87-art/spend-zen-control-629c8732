@@ -5,10 +5,10 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — SubSense" },
-      { name: "description", content: "The terms that govern your use of SubSense." },
-      { property: "og:title", content: "SubSense Terms of Service" },
-      { property: "og:description", content: "The terms that govern your use of SubSense." },
+      { title: "Terms of Service — Subly" },
+      { name: "description", content: "The terms that govern your use of Subly." },
+      { property: "og:title", content: "Subly Terms of Service" },
+      { property: "og:description", content: "The terms that govern your use of Subly." },
     ],
   }),
   component: Terms,
@@ -48,12 +48,12 @@ function Terms() {
 
         <h2 className="mt-6 text-xl font-semibold">Disclaimer</h2>
         <p className="text-muted-foreground">
-          The service is provided "as is." SubSense is not a financial advisor and the app does not access your bank accounts.
+          The service is provided "as is." Subly is not a financial advisor and the app does not access your bank accounts.
         </p>
 
         <h2 className="mt-6 text-xl font-semibold">Contact</h2>
         <p className="text-muted-foreground">
-          Questions: <a href="mailto:hello@subsense.app" className="text-primary underline">hello@subsense.app</a>.
+          Questions: <a href="mailto:hello@subly.app" className="text-primary underline">hello@subly.app</a>.
         </p>
       </article>
       <SiteFooter />

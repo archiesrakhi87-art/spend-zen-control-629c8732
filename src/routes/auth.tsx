@@ -18,10 +18,10 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — SubSense" },
-      { name: "description", content: "Sign in or create your SubSense workspace." },
-      { property: "og:title", content: "Sign in — SubSense" },
-      { property: "og:description", content: "Sign in or create your SubSense workspace." },
+      { title: "Sign in — Subly" },
+      { name: "description", content: "Sign in or create your Subly workspace." },
+      { property: "og:title", content: "Sign in — Subly" },
+      { property: "og:description", content: "Sign in or create your Subly workspace." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -122,13 +122,13 @@ function AuthPage() {
           <span className="grid h-8 w-8 place-items-center rounded-md bg-white/10">
             <ShieldCheck className="h-4 w-4" />
           </span>
-          SubSense
+          Subly
         </Link>
         <div>
           <h2 className="text-3xl font-semibold leading-tight">Track every subscription — without linking your bank.</h2>
           <p className="mt-3 opacity-80">The trustworthy way to see recurring spend for your team or your household.</p>
         </div>
-        <p className="text-xs opacity-70">© {new Date().getFullYear()} SubSense</p>
+        <p className="text-xs opacity-70">© {new Date().getFullYear()} Subly</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md">

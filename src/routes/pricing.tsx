@@ -11,9 +11,9 @@ import { UpgradeModal } from "@/components/app/UpgradeModal";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — SubSense" },
+      { title: "Pricing — Subly" },
       { name: "description", content: "Simple, transparent pricing for teams and households. Start free, upgrade when you need more." },
-      { property: "og:title", content: "SubSense Pricing" },
+      { property: "og:title", content: "Subly Pricing" },
       { property: "og:description", content: "Simple, transparent pricing for teams and households." },
     ],
   }),
@@ -103,7 +103,7 @@ function Pricing() {
 
   const handleCta = (plan: { code: string; name: string; contactSales?: boolean }) => {
     if (plan.contactSales) {
-      window.location.href = "mailto:hello@subsense.app?subject=Enterprise%20inquiry";
+      window.location.href = "mailto:hello@subly.app?subject=Enterprise%20inquiry";
       return;
     }
     if (plan.code === "personal_free") {

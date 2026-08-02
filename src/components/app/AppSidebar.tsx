@@ -41,7 +41,7 @@ export function AppSidebar() {
           <span className="grid h-8 w-8 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
             <ShieldCheck className="h-4 w-4" />
           </span>
-          <span className="font-semibold group-data-[collapsible=icon]:hidden">SubSense</span>
+          <span className="font-semibold group-data-[collapsible=icon]:hidden">Subly</span>
         </div>
         <div className="px-1 pb-1 group-data-[collapsible=icon]:hidden">
           <WorkspaceSwitcher />

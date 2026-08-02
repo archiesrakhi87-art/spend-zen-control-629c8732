@@ -18,7 +18,7 @@ type Ctx = {
 
 const WorkspaceContext = createContext<Ctx | null>(null);
 
-const STORAGE_KEY = "subsense.current_account_id";
+const STORAGE_KEY = "subly.current_account_id";
 
 export function WorkspaceProvider({ accounts, children }: { accounts: Account[]; children: ReactNode }) {
   const [currentAccountId, setCurrent] = useState<string | null>(null);
