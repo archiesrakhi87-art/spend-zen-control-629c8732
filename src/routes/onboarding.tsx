@@ -15,8 +15,8 @@ import { createAccount } from "@/lib/accounts.functions";
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
-      { title: "Welcome — Subly" },
-      { name: "description", content: "Set up your Subly workspace in a few steps." },
+      { title: "Welcome — SpendZen" },
+      { name: "description", content: "Set up your SpendZen workspace in a few steps." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -55,7 +55,7 @@ function Onboarding() {
         <CardHeader>
           <div className="flex items-center gap-2 text-primary">
             <ShieldCheck className="h-5 w-5" />
-            <span className="text-sm font-medium">Subly setup</span>
+            <span className="text-sm font-medium">SpendZen setup</span>
           </div>
           <CardTitle>Let's set up your workspace</CardTitle>
           <Progress value={step === 1 ? 33 : step === 2 ? 66 : 100} className="mt-2" />

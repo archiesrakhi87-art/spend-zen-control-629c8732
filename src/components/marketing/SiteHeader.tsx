@@ -10,7 +10,7 @@ export function SiteHeader() {
           <span className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
             <ShieldCheck className="h-4 w-4" />
           </span>
-          Subly
+          SpendZen
         </Link>
         <nav className="hidden items-center gap-6 md:flex text-sm text-muted-foreground">
           <Link to="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>

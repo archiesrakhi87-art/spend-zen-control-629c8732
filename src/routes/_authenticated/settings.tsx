@@ -33,7 +33,7 @@ import {
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Subly" },
+      { title: "Settings — SpendZen" },
       { name: "description", content: "Notifications, workspace, and account settings." },
       { name: "robots", content: "noindex" },
     ],
@@ -83,7 +83,7 @@ function Settings() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `subly-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `spendzen-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Export downloaded");

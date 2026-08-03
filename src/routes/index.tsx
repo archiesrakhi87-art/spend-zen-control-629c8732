@@ -9,13 +9,13 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Subly — Subscription Spend Management without Bank Linking" },
+      { title: "SpendZen — Subscription Spend Management without Bank Linking" },
       {
         name: "description",
         content:
           "Track subscriptions for your team or household without ever connecting your bank. Manual entry or optional email scanning — you stay in control.",
       },
-      { property: "og:title", content: "Subly — Subscription Spend Management" },
+      { property: "og:title", content: "SpendZen — Subscription Spend Management" },
       {
         property: "og:description",
         content: "Take control of SaaS, streaming, and household subscriptions — without connecting your bank.",
@@ -55,7 +55,7 @@ function Hero() {
         </h1>
         <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
           Most subscription trackers force you to hand over bank credentials to a third party.
-          Subly doesn't. Track SaaS, streaming, cloud, and household services with quick manual entry
+          SpendZen doesn't. Track SaaS, streaming, cloud, and household services with quick manual entry
           — you decide what's shared.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -69,7 +69,7 @@ function Hero() {
           </Button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          1-month free trial · $20 lifetime for households · $50 lifetime for SMBs
+          14-day free trial · Plus $3.99/mo · Family $8.99/mo · Business from $19/mo
         </p>
       </div>
     </section>
@@ -182,7 +182,7 @@ function FAQ() {
   const items = [
     {
       q: "Do I really not need to connect my bank?",
-      a: "Correct. Subly never asks for banking credentials. You add subscriptions manually — email-receipt scanning is optional and coming soon.",
+      a: "Correct. SpendZen never asks for banking credentials. You add subscriptions manually — email-receipt scanning is optional and coming soon.",
     },
     {
       q: "How is my data stored?",

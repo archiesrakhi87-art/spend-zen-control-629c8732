@@ -25,7 +25,7 @@ const COLORS = [
 export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
     meta: [
-      { title: "Insights — Subly" },
+      { title: "Insights — SpendZen" },
       { name: "description", content: "See where subscription money goes." },
       { name: "robots", content: "noindex" },
     ],
