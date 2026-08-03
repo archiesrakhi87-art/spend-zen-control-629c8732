@@ -12,15 +12,15 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — SpendZen" },
-      { name: "description", content: "One-time lifetime pricing: $20 for households, $50 for SMBs. Start with a 1-month free trial." },
+      { name: "description", content: "Personal plans from $3.99/mo and business plans from $19/mo. Start with a 14-day free trial." },
       { property: "og:title", content: "SpendZen Pricing" },
-      { property: "og:description", content: "$20 lifetime for households, $50 lifetime for SMBs. 1-month free trial." },
+      { property: "og:description", content: "Plus $3.99/mo, Family $8.99/mo, Business from $19/mo — 14-day free trial." },
     ],
   }),
   component: Pricing,
 });
 
-const TRIAL_COPY = "1-month free trial";
+const TRIAL_COPY = "14-day free trial";
 
 type PricingPlan = {
   code: string;
@@ -47,40 +47,63 @@ const PERSONAL_PLANS: PricingPlan[] = [
     popular: false,
   },
   {
-    code: "household_lifetime",
-    name: "Household Lifetime",
-    description: "Everything for your household, forever",
-    priceCents: 2000,
-    priceNote: `One-time payment · ${TRIAL_COPY}`,
+    code: "personal_plus",
+    name: "Plus",
+    description: "For individuals who want the full picture",
+    priceCents: 399,
+    priceNote: `Per month · ${TRIAL_COPY}`,
     features: [
       "Unlimited subscriptions",
-      "Unlimited household members",
+      "Household invites (up to 4)",
       "Spend insights & duplicate detection",
-      "Price-increase & renewal alerts",
-      "Exportable reports",
-      "All future household features included",
+      "Price-increase alerts",
     ],
-    cta: "Start 1-month free trial",
+    cta: `Start ${TRIAL_COPY}`,
     popular: true,
+  },
+  {
+    code: "personal_family",
+    name: "Family",
+    description: "For households sharing many services",
+    priceCents: 899,
+    priceNote: `Per month · ${TRIAL_COPY}`,
+    features: [
+      "Everything in Plus",
+      "Unlimited household members",
+      "Exportable reports",
+      "Priority support",
+    ],
+    cta: `Start ${TRIAL_COPY}`,
+    popular: false,
   },
 ];
 
 const BUSINESS_PLANS: PricingPlan[] = [
   {
-    code: "business_lifetime",
-    name: "Business Lifetime",
-    description: "For SMBs and growing teams",
-    priceCents: 5000,
-    priceNote: `One-time payment · ${TRIAL_COPY}`,
-    seatLimit: "Unlimited seats",
+    code: "business_starter",
+    name: "Starter",
+    description: "For small teams getting organized",
+    priceCents: 1900,
+    priceNote: `Per month · ${TRIAL_COPY}`,
+    seatLimit: "Up to 3 admin seats",
+    features: ["Subscription inventory", "Renewal & price alerts", "Basic dashboard"],
+    cta: `Start ${TRIAL_COPY}`,
+    popular: false,
+  },
+  {
+    code: "business_growth",
+    name: "Growth",
+    description: "For SMBs with approvals and cost centers",
+    priceCents: 4900,
+    priceNote: `Per month · ${TRIAL_COPY}`,
+    seatLimit: "Up to 10 seats",
     features: [
-      "Everything in Household Lifetime",
+      "Everything in Starter",
       "Approval workflows",
       "Cost allocation & reporting",
       "CSV/PDF export",
-      "Audit log",
     ],
-    cta: "Start 1-month free trial",
+    cta: `Start ${TRIAL_COPY}`,
     popular: true,
   },
   {
@@ -125,11 +148,11 @@ function Pricing() {
       <SiteHeader />
       <section className="mx-auto max-w-6xl px-6 py-20">
         <div className="text-center mb-10">
-          <Badge variant="secondary" className="mb-4">Pay once, own it for life</Badge>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">Simple lifetime pricing</h1>
+          <Badge variant="secondary" className="mb-4">14-day free trial on every paid plan</Badge>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">Simple, transparent pricing</h1>
           <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
-            No monthly bills to track your monthly bills. $20 once for households, $50 once for SMBs — with a
-            1-month free trial before you pay.
+            Start free, upgrade when you need more. Plus is $3.99/mo, Family is $8.99/mo, and business plans
+            start at $19/mo — all with a 14-day free trial.
           </p>
         </div>
 
@@ -139,7 +162,7 @@ function Pricing() {
         </div>
 
         <p className="mt-12 text-center text-sm text-muted-foreground">
-          All paid plans start with a 1-month free trial. Prices shown in USD, one-time, and exclude applicable taxes.
+          All paid plans start with a 14-day free trial. Prices shown in USD per month and exclude applicable taxes.
         </p>
       </section>
       <UpgradeModal open={openUpgrade} onOpenChange={setOpenUpgrade} planName={upgradePlan} />
@@ -160,7 +183,7 @@ function PlanGroup({
   return (
     <div>
       <h2 className="text-2xl font-semibold text-foreground mb-6">{title}</h2>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-3">
         {plans.map((plan) => (
           <Card key={plan.code} className={`relative ${plan.popular ? "border-accent shadow-lg" : "border-border"}`}>
             {plan.popular && (
@@ -172,7 +195,7 @@ function PlanGroup({
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-3xl font-semibold text-foreground">{formatPrice(plan.priceCents)}</span>
                 {plan.priceCents !== null && plan.priceCents > 0 && (
-                  <span className="text-sm text-muted-foreground">lifetime</span>
+                  <span className="text-sm text-muted-foreground">/mo</span>
                 )}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">{plan.priceNote}</div>
