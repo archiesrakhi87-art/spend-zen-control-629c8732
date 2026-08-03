@@ -1,111 +1,46 @@
-# Subly — Production Readiness & Mobile Roadmap
+# Subly: Billing + Notifications, then Mobile
 
-## Current status
+Order confirmed: real payments first, email notifications second, mobile app last. Keeping the current `.lovable.app` address for now.
 
-- Web app is **published and publicly accessible** at `https://spend-zen-control.lovable.app` with public visibility.
-- Security scan is clean (0 findings across all scanners as of last run).
-- Core MVP is functional: landing, auth, onboarding, dashboard, subscription inventory, insights, settings, pricing, privacy, terms.
-- Billing is currently **stubbed**: the pricing page shows "$20 lifetime" and "$50 lifetime" plans, but clicking the CTA opens a "Billing is coming soon" modal. Stripe is not connected yet.
+## Phase 1 — Real payments (lifetime pricing)
 
-## What is still missing to be a "live running" production web app
+- Turn on Lovable's built-in Stripe payments (no Stripe account setup needed to start; a test environment is created immediately so you can run a full purchase without real money).
+- Create the two products as one-time purchases: Household lifetime $20, SMB lifetime $50. Enterprise stays a "Contact sales" form.
+- Because these are digital products, set up Stripe with full compliance handling so tax, fraud, disputes and buyer support are handled for you.
+- Replace the "Billing is coming soon" modal with a real checkout hand-off from the pricing page and from every usage-gated upgrade prompt.
+- Add a webhook that records the purchase against the workspace so the account is permanently marked as paid.
+- 1-month free trial: workspaces start in trial with a full-access window and a visible countdown; when it ends without purchase, the workspace drops to the free limits (never locked out).
+- Plan gates read from the database, so the 5-subscription free cap, household invites and insights unlock automatically after purchase.
+- Add a simple "Purchases / receipts" section in Settings.
 
-A published URL is live, but a production-ready SaaS needs a few more layers. Here is the checklist in priority order:
+## Phase 2 — Email notifications
 
-### 1. Real billing & monetization
-- Connect Stripe Checkout + Customer Portal so the "Start 1-month free trial" buttons actually charge.
-- Create Stripe products/prices for:
-  - Household Lifetime ($20)
-  - Business Lifetime ($50)
-  - Enterprise (custom)
-- Build webhook handler (`/api/public/stripe-webhook`) to sync subscription status, trial end, and cancellations into the `billing_plans` / `stripe_subscriptions` table.
-- Enforce plan limits at the server level (e.g. block the 6th subscription on Free, gate household invites, etc.).
-- Show dunning/grace-period banner if payment fails.
+- Set up a sender domain for outgoing email. This needs a domain you own; until one is added, alerts stay in-app only. If you don't have one yet, tell me and I'll point you to the cheapest route.
+- Build the alert templates: renewal reminder, price-increase alert, unused-subscription nudge, purchase receipt, household invite.
+- A scheduled daily job checks upcoming renewals and price changes against each user's thresholds in Settings and sends matching emails.
+- In-app notification bell with unread state, mirroring every email so nothing depends on inbox delivery.
 
-### 2. Email delivery for notifications
-- The notification preferences UI stores thresholds, but no emails are sent.
-- Add a transactional email provider (Resend, SendGrid, or Postmark) and a server function that sends renewal and price-increase alerts.
-- Add a Supabase cron job or database function that triggers the send function daily.
+## Phase 3 — Mobile
 
-### 3. Missing business-mode features
-- Approval workflow: request queue, approve/deny with notes.
-- Cost allocation & reporting: assign spend to teams/cost centers, export CSV/PDF.
-- These are listed in the plan but not yet implemented.
+You have a phone but no build machine or developer account yet, so we do this in two steps.
 
-### 4. Missing personal-mode features
-- Household invite by email flow.
-- Per-member subscription breakdown.
-- The member list UI exists but invitations are not wired.
+Step 1 — Installable app (works this week, no accounts, no fees):
+- Add an app manifest and icons so Subly can be installed from the phone browser via "Add to Home Screen". It gets its own icon, launches full-screen with no browser bar, and updates automatically.
+- You can test this on your device immediately after I ship it.
 
-### 5. Legal copy review
-- Privacy and Terms pages are present but flagged as starter copy. Before real launch, have a lawyer review them.
+Step 2 — Google Play listing (only if you want store presence):
+- Requires a one-time $25 Google Play developer account and a build service — a phone alone cannot produce the signed bundle Play requires.
+- The build is generated in the cloud (a free GitHub Actions workflow), so no laptop is needed; the resulting file is downloaded from that run and uploaded to the Play Console.
+- Play also requires a public privacy policy URL (you have one), a store listing, screenshots, and a data-safety declaration. Review typically takes a few days.
+- I'll set up the wrapper and the cloud build workflow when you're ready; connecting GitHub is a prerequisite for that step.
 
-### 6. Operational essentials
-- Custom domain (optional but recommended for trust): `spend-zen-control.lovable.app` is fine for testing, but most users expect a branded domain.
-- Google Analytics / privacy-friendly analytics (optional).
-- Error monitoring (Sentry or similar) and uptime alerting.
-- Backups and data-retention policy.
-- Rate limiting on auth endpoints (currently relies on Supabase defaults).
-- SEO meta tags and sitemap are mostly present; add a sitemap/robots.txt if you want search indexing.
+## Technical notes
 
-### 7. GitHub sync
-- The project is not yet connected to GitHub. Connect it via the Lovable editor: **Plus (+) menu → GitHub → Connect project** so you have source control outside Lovable.
+- Payments via Lovable's managed Stripe integration; product prices stored as database rows, not hardcoded, so amounts and currency can change without a rebuild. Only Stripe customer/purchase IDs are stored — no card data.
+- Purchase state syncs through a signed webhook endpoint; entitlement checks are enforced in row-level security and server functions, not just the UI.
+- Email through Lovable's managed sending with React email templates; scheduled checks run as a database cron job hitting an internal endpoint.
+- Mobile step 1 is a manifest-only install (no service worker), which avoids stale-cache problems. Step 2 uses Capacitor plus a GitHub Actions release build.
 
-## Mobile version options
+## Out of scope for now
 
-Subly is a web app built with React + Tailwind. There are three ways to make it mobile:
-
-### Option A: PWA / installable web app (fastest, recommended for MVP)
-- Add a web app manifest (`public/manifest.json`) and `apple-touch-icon`.
-- Ensure the app is fully responsive (it already uses mobile-first Tailwind classes).
-- Users "install" it from the browser on Android or iOS — no Play Store required.
-- Pros: same codebase, no app store fees, instant updates.
-- Cons: no native push notifications on iOS without extra work, not discoverable in the Play Store.
-
-### Option B: Native wrapper with Capacitor
-- Use Ionic Capacitor to wrap the existing web app into an Android `.apk` / `.aab` and iOS `.ipa`.
-- You keep the React web code and add a thin native shell.
-- Pros: can be listed on Google Play Store and App Store, access to native features if needed later.
-- Cons: requires a developer account, build tooling, and app store review.
-
-### Option C: Native app from scratch (not recommended now)
-- Build React Native or Flutter separately. This duplicates the product and is overkill for the current MVP.
-
-## Where to download the mobile version
-
-- **PWA (Option A):** there is no download link. Users open the published URL in Chrome/Safari, tap the menu, and choose "Add to Home screen" or "Install app".
-- **Capacitor wrapper (Option B):** you build the `.aab` file locally or in CI, then upload it to Google Play Console. Users download it from the Play Store; you do not host the file yourself.
-
-## Process to launch on Google Play Store
-
-If you choose Capacitor (Option B), the typical flow is:
-
-1. **Register a Google Play Developer account** at `https://play.google.com/console` — one-time $25 fee.
-2. **Wrap the app with Capacitor** in your local checkout:
-   - `npm install @capacitor/core @capacitor/cli @capacitor/android`
-   - `npx cap init Subly com.subly.app`
-   - `npx cap add android`
-   - `npx cap copy && npx cap open android`
-3. **Build a signed release bundle** in Android Studio:
-   - Generate/upload a signing key.
-   - Build → Generate Signed App Bundle (`.aab`).
-4. **Create the Play Store listing** in Google Play Console:
-   - App name, description, screenshots, feature graphic, privacy policy URL (`https://yourdomain.com/privacy`), content rating, target countries, pricing.
-5. **Upload the `.aab` to the internal/closed testing track** first.
-6. **Test on real devices**, then promote to production.
-7. **Publish**. Google usually reviews within a few days.
-8. **For updates:** bump the version, rebuild the `.aab`, and upload a new release. App updates are not automatic like a website.
-
-## Recommended next steps
-
-1. Decide whether you want a mobile app at all for MVP, or whether the PWA install flow is enough.
-2. If you want Play Store distribution, choose Capacitor and connect the project to GitHub first.
-3. Before any real traffic, connect Stripe so payments actually work.
-4. Add transactional email so notifications are real.
-5. Have a lawyer review the Privacy/Terms pages.
-
-## Questions to decide before we start building
-
-- Do you want to ship the mobile app as a PWA, Capacitor wrapper, or both?
-- Should we prioritize Stripe billing and email notifications before the mobile app?
-- Do you have a Google Play Developer account and an Android machine or CI service to build the signed bundle?
-- Do you want a custom domain (e.g. `subly.app`) before launch, or keep the `.lovable.app` URL for now?
+Email-receipt parsing, SSO/SAML, push and SMS notifications, custom domain.
