@@ -5,10 +5,10 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — Subly" },
-      { name: "description", content: "How Subly collects, uses, and protects your subscription data." },
-      { property: "og:title", content: "Subly Privacy Policy" },
-      { property: "og:description", content: "How Subly collects, uses, and protects your data." },
+      { title: "Privacy Policy — SpendZen" },
+      { name: "description", content: "How SpendZen collects, uses, and protects your subscription data." },
+      { property: "og:title", content: "SpendZen Privacy Policy" },
+      { property: "og:description", content: "How SpendZen collects, uses, and protects your data." },
     ],
   }),
   component: Privacy,
@@ -61,7 +61,7 @@ function Privacy() {
 
         <h2 className="mt-6 text-xl font-semibold">Contact</h2>
         <p className="text-muted-foreground">
-          Privacy requests: <a href="mailto:privacy@subly.app" className="text-primary underline">privacy@subly.app</a>.
+          Privacy requests: <a href="mailto:privacy@spendzen.app" className="text-primary underline">privacy@spendzen.app</a>.
         </p>
       </article>
       <SiteFooter />

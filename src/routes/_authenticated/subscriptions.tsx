@@ -43,7 +43,7 @@ function daysSince(iso: string | null | undefined): number | null {
 export const Route = createFileRoute("/_authenticated/subscriptions")({
   head: () => ({
     meta: [
-      { title: "Subscriptions — Subly" },
+      { title: "Subscriptions — SpendZen" },
       { name: "description", content: "Manage every subscription in one place." },
       { name: "robots", content: "noindex" },
     ],

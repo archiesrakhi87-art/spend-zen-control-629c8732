@@ -11,9 +11,9 @@ import { UpgradeModal } from "@/components/app/UpgradeModal";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Subly" },
+      { title: "Pricing — SpendZen" },
       { name: "description", content: "One-time lifetime pricing: $20 for households, $50 for SMBs. Start with a 1-month free trial." },
-      { property: "og:title", content: "Subly Pricing" },
+      { property: "og:title", content: "SpendZen Pricing" },
       { property: "og:description", content: "$20 lifetime for households, $50 lifetime for SMBs. 1-month free trial." },
     ],
   }),
@@ -109,7 +109,7 @@ function Pricing() {
 
   const handleCta = (plan: PricingPlan) => {
     if (plan.contactSales) {
-      window.location.href = "mailto:hello@subly.app?subject=Enterprise%20inquiry";
+      window.location.href = "mailto:hello@spendzen.app?subject=Enterprise%20inquiry";
       return;
     }
     if (plan.code === "personal_free") {
