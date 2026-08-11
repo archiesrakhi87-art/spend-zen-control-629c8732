@@ -23,6 +23,9 @@ export const METERED_FREE_SEATS = 1;
 
 export const ENTERPRISE_MAILTO = "mailto:hello@spendzen.app?subject=Enterprise%20inquiry";
 
+/** sessionStorage key used to resume a checkout started from the public pricing page. */
+export const PENDING_CHECKOUT_KEY = "spendzen.pending_checkout";
+
 export const BILLING_INTERVALS = ["month", "year", "one_time", "metered", "custom"] as const;
 export type BillingInterval = (typeof BILLING_INTERVALS)[number];
 
