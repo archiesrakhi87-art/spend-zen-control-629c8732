@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { planLimitMessage } from "./billing-constants";
 
 const accountIdSchema = z.object({ account_id: z.string().uuid() });
 
@@ -62,7 +63,7 @@ export const upsertSubscription = createServerFn({ method: "POST" })
       .insert(payload)
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(planLimitMessage(error.message) ?? error.message);
     return row;
   });
 

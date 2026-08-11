@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
+import { BillingSettingsCard } from "@/components/app/BillingSettingsCard";
 import { supabase } from "@/integrations/supabase/client";
 import {
   exportMyData,
@@ -124,6 +125,8 @@ function Settings() {
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-muted-foreground">Manage notifications, workspace, and your account.</p>
       </div>
+
+      <BillingSettingsCard />
 
       {deletesOn && (
         <Card className="border-destructive/40 bg-destructive/5">
