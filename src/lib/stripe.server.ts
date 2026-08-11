@@ -1,0 +1,113 @@
+/**
+ * Minimal Stripe REST client (no SDK — keeps the Worker bundle edge-safe).
+ * Server-only: never import this from browser code.
+ */
+const STRIPE_API = "https://api.stripe.com/v1";
+
+export class StripeNotConfiguredError extends Error {
+  constructor() {
+    super("Stripe is not configured. Add STRIPE_SECRET_KEY in Project Settings → Secrets.");
+    this.name = "StripeNotConfiguredError";
+  }
+}
+
+function secretKey(): string {
+  const key = process.env["STRIPE_SECRET_KEY"];
+  if (!key) throw new StripeNotConfiguredError();
+  return key;
+}
+
+export function isStripeConfigured(): boolean {
+  return Boolean(process.env["STRIPE_SECRET_KEY"]);
+}
+
+/** Flattens nested objects/arrays into Stripe's bracket form-encoding. */
+function encode(params: Record<string, unknown>, prefix = ""): string[] {
+  const out: string[] = [];
+  for (const [rawKey, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const key = prefix ? `${prefix}[${rawKey}]` : rawKey;
+    if (Array.isArray(value)) {
+      value.forEach((item, i) => {
+        if (item !== null && typeof item === "object") {
+          out.push(...encode(item as Record<string, unknown>, `${key}[${i}]`));
+        } else {
+          out.push(`${encodeURIComponent(`${key}[${i}]`)}=${encodeURIComponent(String(item))}`);
+        }
+      });
+    } else if (typeof value === "object") {
+      out.push(...encode(value as Record<string, unknown>, key));
+    } else {
+      out.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+    }
+  }
+  return out;
+}
+
+export async function stripeRequest<T = any>(
+  path: string,
+  options: { method?: "GET" | "POST"; params?: Record<string, unknown>; idempotencyKey?: string } = {},
+): Promise<T> {
+  const { method = "POST", params = {}, idempotencyKey } = options;
+  const body = encode(params).join("&");
+  const url = method === "GET" && body ? `${STRIPE_API}${path}?${body}` : `${STRIPE_API}${path}`;
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secretKey()}`,
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+
+  const res = await fetch(url, { method, headers, body: method === "GET" ? undefined : body });
+  const json = (await res.json()) as any;
+  if (!res.ok) {
+    throw new Error(json?.error?.message ?? `Stripe request failed (${res.status})`);
+  }
+  return json as T;
+}
+
+/** Constant-time comparison of two hex strings. */
+function safeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+const WEBHOOK_TOLERANCE_SECONDS = 300;
+
+/** Verifies a `Stripe-Signature` header. Returns the parsed event, or throws. */
+export async function verifyStripeWebhook(rawBody: string, signatureHeader: string | null): Promise<any> {
+  const secret = process.env["STRIPE_WEBHOOK_SECRET"];
+  if (!secret) throw new Error("Missing STRIPE_WEBHOOK_SECRET");
+  if (!signatureHeader) throw new Error("Missing Stripe-Signature header");
+
+  const parts = Object.fromEntries(
+    signatureHeader.split(",").map((p) => {
+      const idx = p.indexOf("=");
+      return [p.slice(0, idx).trim(), p.slice(idx + 1).trim()];
+    }),
+  ) as Record<string, string>;
+
+  const timestamp = parts["t"];
+  const provided = parts["v1"];
+  if (!timestamp || !provided) throw new Error("Malformed Stripe-Signature header");
+
+  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
+  if (!Number.isFinite(age) || age > WEBHOOK_TOLERANCE_SECONDS) throw new Error("Stripe signature timestamp outside tolerance");
+
+  const expected = await hmacSha256Hex(secret, `${timestamp}.${rawBody}`);
+  if (!safeEqualHex(expected, provided)) throw new Error("Invalid Stripe signature");
+
+  return JSON.parse(rawBody);
+}

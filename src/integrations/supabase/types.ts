@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_billing: {
+        Row: {
+          account_id: string
+          billing_interval: string
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          customer_id: string | null
+          grace_period_ends_at: string | null
+          is_lifetime: boolean
+          plan_code: string
+          provider: string
+          status: string
+          subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          billing_interval?: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          customer_id?: string | null
+          grace_period_ends_at?: string | null
+          is_lifetime?: boolean
+          plan_code: string
+          provider?: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          billing_interval?: string
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          customer_id?: string | null
+          grace_period_ends_at?: string | null
+          is_lifetime?: boolean
+          plan_code?: string
+          provider?: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_billing_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_billing_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       account_members: {
         Row: {
           account_id: string
@@ -134,42 +197,102 @@ export type Database = {
       billing_plans: {
         Row: {
           audience: string
+          billing_interval: string
           code: string
           created_at: string
           currency: string
           features: Json
+          has_approvals: boolean
+          has_cost_allocation: boolean
+          has_csv_export: boolean
+          household_limit: number | null
+          is_active: boolean
           is_contact_sales: boolean
+          is_metered: boolean
           limits: Json
+          metered_seat_price_cents: number
+          metered_unit: string | null
+          metered_unit_price_cents: number
           name: string
           price_monthly_cents: number
+          price_once_cents: number
           price_yearly_cents: number
+          seat_limit: number | null
           sort_order: number
+          stripe_price_id_metered: string | null
+          stripe_price_id_metered_seat: string | null
+          stripe_price_id_month: string | null
+          stripe_price_id_once: string | null
+          stripe_price_id_year: string | null
+          stripe_product_id: string | null
+          subscription_limit: number | null
+          tagline: string | null
         }
         Insert: {
           audience: string
+          billing_interval?: string
           code: string
           created_at?: string
           currency?: string
           features?: Json
+          has_approvals?: boolean
+          has_cost_allocation?: boolean
+          has_csv_export?: boolean
+          household_limit?: number | null
+          is_active?: boolean
           is_contact_sales?: boolean
+          is_metered?: boolean
           limits?: Json
+          metered_seat_price_cents?: number
+          metered_unit?: string | null
+          metered_unit_price_cents?: number
           name: string
           price_monthly_cents?: number
+          price_once_cents?: number
           price_yearly_cents?: number
+          seat_limit?: number | null
           sort_order?: number
+          stripe_price_id_metered?: string | null
+          stripe_price_id_metered_seat?: string | null
+          stripe_price_id_month?: string | null
+          stripe_price_id_once?: string | null
+          stripe_price_id_year?: string | null
+          stripe_product_id?: string | null
+          subscription_limit?: number | null
+          tagline?: string | null
         }
         Update: {
           audience?: string
+          billing_interval?: string
           code?: string
           created_at?: string
           currency?: string
           features?: Json
+          has_approvals?: boolean
+          has_cost_allocation?: boolean
+          has_csv_export?: boolean
+          household_limit?: number | null
+          is_active?: boolean
           is_contact_sales?: boolean
+          is_metered?: boolean
           limits?: Json
+          metered_seat_price_cents?: number
+          metered_unit?: string | null
+          metered_unit_price_cents?: number
           name?: string
           price_monthly_cents?: number
+          price_once_cents?: number
           price_yearly_cents?: number
+          seat_limit?: number | null
           sort_order?: number
+          stripe_price_id_metered?: string | null
+          stripe_price_id_metered_seat?: string | null
+          stripe_price_id_month?: string | null
+          stripe_price_id_once?: string | null
+          stripe_price_id_year?: string | null
+          stripe_product_id?: string | null
+          subscription_limit?: number | null
+          tagline?: string | null
         }
         Relationships: []
       }
