@@ -49,12 +49,16 @@ export async function getBillingSnapshot(supabase: any, accountId: string): Prom
 }
 
 async function requireMembership(supabase: any, accountId: string) {
-  const { data, error } = await supabase.from("accounts").select("id, account_type, plan_code").eq("id", accountId).single();
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("id, name, account_type, plan_code")
+    .eq("id", accountId)
+    .single();
   if (error || !data) throw new Error("Workspace not found or access denied");
   return data;
 }
 
-async function ensureCustomer(db: any, accountId: string, email?: string, name?: string) {
+async function ensureCustomer(db: any, accountId: string, planCode: string, email?: string, name?: string) {
   const { data: existing } = await db
     .from("account_billing")
     .select("customer_id")
@@ -65,11 +69,9 @@ async function ensureCustomer(db: any, accountId: string, email?: string, name?:
   const customer = await stripeRequest<{ id: string }>("/customers", {
     params: { email, name, metadata: { account_id: accountId } },
   });
-  await db.from("account_billing").upsert(
-    { account_id: accountId, plan_code: "personal_free", customer_id: customer.id },
-    { onConflict: "account_id", ignoreDuplicates: true },
-  );
-  await db.from("account_billing").update({ customer_id: customer.id }).eq("account_id", accountId);
+  await db
+    .from("account_billing")
+    .upsert({ account_id: accountId, plan_code: planCode, customer_id: customer.id }, { onConflict: "account_id" });
   return customer.id;
 }
 
@@ -91,7 +93,7 @@ export async function startCheckout(args: {
   if (plan.is_contact_sales) throw new Error("This plan is sales-assisted, not self-serve");
   if (plan.audience !== account.account_type) throw new Error("This plan does not match the workspace type");
 
-  const customer = await ensureCustomer(db, args.account_id, args.email, account.name);
+  const customer = await ensureCustomer(db, args.account_id, account.plan_code, args.email, account.name);
 
   const lineItems: Array<Record<string, unknown>> = [];
   let mode: "subscription" | "payment" = "subscription";
