@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BillingIntervalToggle, PlanCard, type BillingPlan } from "@/components/marketing/PlanCard";
 import { listBillingPlans } from "@/lib/plans.functions";
-import { ENTERPRISE_MAILTO, type CheckoutInterval } from "@/lib/billing-constants";
+import { ENTERPRISE_MAILTO, PENDING_CHECKOUT_KEY, type CheckoutInterval } from "@/lib/billing-constants";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -54,8 +54,9 @@ function Pricing() {
       window.location.href = "/auth?mode=signup";
       return;
     }
-    // Signed-out visitors sign up first; the app resumes checkout from Settings.
-    window.location.href = `/auth?mode=signup&plan=${encodeURIComponent(plan.code)}&interval=${interval}`;
+    // Remember the choice so checkout resumes automatically once signed in.
+    sessionStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({ plan_code: plan.code, interval }));
+    window.location.href = `/auth?mode=signup`;
   }
 
   return (

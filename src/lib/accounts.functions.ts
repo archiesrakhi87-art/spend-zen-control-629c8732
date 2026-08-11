@@ -24,7 +24,7 @@ export const createAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => createSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const plan_code = data.account_type === "business" ? "business_starter" : "personal_free";
+    const plan_code = data.account_type === "business" ? "business_free" : "personal_free";
     const { data: acct, error } = await context.supabase
       .from("accounts")
       .insert({ name: data.name, account_type: data.account_type, plan_code, created_by: context.userId })

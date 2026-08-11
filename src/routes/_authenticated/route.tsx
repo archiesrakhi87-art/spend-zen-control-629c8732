@@ -7,6 +7,8 @@ import { AppSidebar } from "@/components/app/AppSidebar";
 import { WorkspaceProvider } from "@/lib/workspace-context";
 import { listMyAccounts } from "@/lib/accounts.functions";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BillingStatusBanner } from "@/components/app/BillingStatusBanner";
+import { PendingCheckout } from "@/components/app/PendingCheckout";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -50,12 +52,14 @@ function AuthedLayout() {
   return (
     <WorkspaceProvider accounts={accounts}>
       <SidebarProvider>
+        <PendingCheckout />
         <div className="min-h-screen flex w-full">
           <AppSidebar />
           <div className="flex-1 flex flex-col min-w-0">
             <header className="h-12 flex items-center border-b bg-background sticky top-0 z-20">
               <SidebarTrigger className="ml-2" />
             </header>
+            <BillingStatusBanner />
             <main className="flex-1 bg-muted/20">
               <Outlet />
             </main>
