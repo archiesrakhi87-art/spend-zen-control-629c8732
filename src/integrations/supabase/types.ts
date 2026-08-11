@@ -224,6 +224,7 @@ export type Database = {
           stripe_price_id_month: string | null
           stripe_price_id_once: string | null
           stripe_price_id_year: string | null
+          stripe_product_id: string | null
           subscription_limit: number | null
           tagline: string | null
         }
@@ -256,6 +257,7 @@ export type Database = {
           stripe_price_id_month?: string | null
           stripe_price_id_once?: string | null
           stripe_price_id_year?: string | null
+          stripe_product_id?: string | null
           subscription_limit?: number | null
           tagline?: string | null
         }
@@ -288,6 +290,7 @@ export type Database = {
           stripe_price_id_month?: string | null
           stripe_price_id_once?: string | null
           stripe_price_id_year?: string | null
+          stripe_product_id?: string | null
           subscription_limit?: number | null
           tagline?: string | null
         }
