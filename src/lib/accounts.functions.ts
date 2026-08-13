@@ -22,7 +22,7 @@ const createSchema = z.object({
 
 export const createAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => createSchema.parse(d))
+  .validator(createSchema)
   .handler(async ({ data, context }) => {
     const plan_code = data.account_type === "business" ? "business_free" : "personal_free";
     const { data: acct, error } = await context.supabase
@@ -41,7 +41,7 @@ export const createAccount = createServerFn({ method: "POST" })
 
 export const listAccountMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ account_id: z.string().uuid() }).parse(d))
+  .validator(z.object({ account_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("account_members")

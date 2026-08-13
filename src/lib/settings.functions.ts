@@ -9,7 +9,7 @@ export const DEFAULT_UNUSED_DAYS = UNUSED_DAYS_DEFAULT;
 
 export const getNotificationPrefs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .validator(accountIdSchema)
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("notification_prefs")
@@ -30,7 +30,7 @@ const prefSchema = z.object({
 
 export const upsertNotificationPref = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => prefSchema.parse(d))
+  .validator(prefSchema)
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("notification_prefs")
@@ -72,7 +72,7 @@ export const exportMyData = createServerFn({ method: "GET" })
 
 export const requestAccountDeletion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .validator(accountIdSchema)
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("accounts")
@@ -86,7 +86,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
 
 export const cancelAccountDeletion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .validator(accountIdSchema)
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("accounts")
