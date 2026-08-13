@@ -7,7 +7,7 @@ const accountIdSchema = z.object({ account_id: z.string().uuid() });
 
 export const listSubscriptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => accountIdSchema.parse(d))
+  .validator(accountIdSchema)
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("subscriptions")
@@ -33,7 +33,7 @@ const upsertSchema = z.object({
 
 export const upsertSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => upsertSchema.parse(d))
+  .validator(upsertSchema)
   .handler(async ({ data, context }) => {
     const payload = {
       account_id: data.account_id,
@@ -69,7 +69,7 @@ export const upsertSubscription = createServerFn({ method: "POST" })
 
 export const deleteSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("subscriptions").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
@@ -78,7 +78,7 @@ export const deleteSubscription = createServerFn({ method: "POST" })
 
 export const markSubscriptionUsed = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("subscriptions")

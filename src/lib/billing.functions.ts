@@ -12,7 +12,7 @@ const checkoutSchema = z.object({
 /** Current billing state for a workspace (plan catalog row + subscription status). */
 export const getAccountBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ account_id: z.string().uuid() }).parse(d))
+  .validator(z.object({ account_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { getBillingSnapshot } = await import("./billing.server");
     return getBillingSnapshot(context.supabase, data.account_id);
@@ -21,7 +21,7 @@ export const getAccountBilling = createServerFn({ method: "GET" })
 /** Creates a Stripe Checkout session for a recurring, lifetime, or metered plan. */
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => checkoutSchema.parse(d))
+  .validator(checkoutSchema)
   .handler(async ({ data, context }) => {
     const { startCheckout } = await import("./billing.server");
     return startCheckout({
@@ -35,9 +35,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
 /** Creates a Stripe Customer Portal session for self-serve plan management. */
 export const createPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ account_id: z.string().uuid(), origin: z.string().url() }).parse(d),
-  )
+  .validator(z.object({ account_id: z.string().uuid(), origin: z.string().url() }))
   .handler(async ({ data, context }) => {
     const { startPortal } = await import("./billing.server");
     return startPortal(context.supabase, data.account_id, data.origin);
