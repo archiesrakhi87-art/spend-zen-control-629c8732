@@ -337,6 +337,45 @@ export type Database = {
           },
         ]
       }
+      stripe_webhook_events: {
+        Row: {
+          account_id: string | null
+          error_message: string | null
+          event_id: string | null
+          event_type: string | null
+          id: string
+          livemode: boolean | null
+          received_at: string
+          signature_header: string | null
+          signature_valid: boolean
+          status: string
+        }
+        Insert: {
+          account_id?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          livemode?: boolean | null
+          received_at?: string
+          signature_header?: string | null
+          signature_valid?: boolean
+          status?: string
+        }
+        Update: {
+          account_id?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          livemode?: boolean | null
+          received_at?: string
+          signature_header?: string | null
+          signature_valid?: boolean
+          status?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           account_id: string
