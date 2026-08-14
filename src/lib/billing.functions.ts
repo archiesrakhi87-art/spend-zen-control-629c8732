@@ -33,6 +33,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   });
 
 /** Creates a Stripe Customer Portal session for self-serve plan management. */
+export const confirmCheckoutSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ account_id: z.string().uuid(), session_id: z.string().min(10).max(200) }))
+  .handler(async ({ data, context }) => {
+    const { confirmCheckout } = await import("./billing.server");
+    return confirmCheckout(context.supabase, data.account_id, data.session_id);
+  });
+
+/** Creates a Stripe Customer Portal session for self-serve plan management. */
 export const createPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(z.object({ account_id: z.string().uuid(), origin: z.string().url() }))
