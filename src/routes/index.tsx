@@ -187,12 +187,16 @@ function Modes() {
   ];
   return (
     <section className="bg-muted/30 border-y border-border/60">
-      <div className="mx-auto max-w-6xl px-6 py-20 grid gap-8 md:grid-cols-2">
+      <div className="mx-auto max-w-6xl px-6 py-20">
+        <h2 className="text-3xl md:text-4xl font-semibold text-center text-foreground mb-12">
+          One engine, two experiences
+        </h2>
+        <div className="grid gap-8 md:grid-cols-2">
         {modes.map((m) => (
           <Card key={m.title}>
             <CardContent className="pt-6">
               <div className="text-sm uppercase tracking-wide text-primary font-medium">{m.title} mode</div>
-              <h3 className="mt-2 text-2xl font-semibold text-foreground">One engine, two experiences</h3>
+              <h3 className="mt-2 text-2xl font-semibold text-foreground">{m.title}</h3>
               <ul className="mt-4 space-y-2 text-sm">
                 {m.bullets.map((b) => (
                   <li key={b} className="flex gap-2">
@@ -203,6 +207,7 @@ function Modes() {
             </CardContent>
           </Card>
         ))}
+        </div>
       </div>
     </section>
   );
