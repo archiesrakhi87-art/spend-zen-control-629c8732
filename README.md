@@ -187,7 +187,7 @@ The project is configured to build for Vercel via the `vercel` Nitro preset in `
 
 1. Push this repo to GitHub/GitLab/Bitbucket.
 2. Import the repo in [Vercel](https://vercel.com).
-3. In the Vercel project settings, add every environment variable from `.env.example`, using the **real** values (never the placeholder text):
+3. In the Vercel project settings, add every environment variable from `.env.example`, using the **real** values (never the placeholder text). The URL and key must come from the same backend project:
    - `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
    - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `CRON_SECRET`
@@ -202,6 +202,12 @@ If clicking "Continue with Google" lands on `your-project.supabase.co` with
 `VITE_SUPABASE_URL` from `.env.example`. Set the real value in Vercel and
 redeploy **with the build cache disabled** — `VITE_*` variables are inlined at
 build time, so editing them without rebuilding changes nothing.
+
+If the sign-in page reports that the backend URL and publishable key do not
+match, one of the `*_URL` values belongs to a different backend project than
+the `*_PUBLISHABLE_KEY` values. Replace all four values as one matching set in
+Vercel, apply them to the environment being deployed, and redeploy without the
+build cache. A local `.env` file is ignored by Vercel and is not uploaded.
 
 If sign-in works but redirects to the wrong domain, the Vercel origin is
 missing from the backend auth redirect allow-list (step 5).
