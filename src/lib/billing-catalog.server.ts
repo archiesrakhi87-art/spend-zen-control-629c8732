@@ -21,6 +21,29 @@ const AMOUNT_COLUMN: Record<PriceKind, string> = {
 
 export type BillingPlanRow = Record<string, any>;
 
+/**
+ * Lookup keys of the prices provisioned in the managed payments catalog.
+ * These are stable across sandbox and live, so we resolve them at runtime
+ * instead of creating new products/prices.
+ */
+const CATALOG_LOOKUP_KEYS: Record<string, Partial<Record<PriceKind, string>>> = {
+  personal_plus: { month: "personal_plus_monthly", year: "personal_plus_yearly" },
+  personal_plus_lifetime: { once: "personal_plus_lifetime_once" },
+  business: { month: "business_monthly", year: "business_yearly" },
+  business_lifetime: { once: "business_lifetime_once" },
+};
+
+/** Resolves a catalog price by its lookup key, if one is configured. */
+async function findCatalogPriceId(planCode: string, kind: PriceKind): Promise<string | null> {
+  const lookupKey = CATALOG_LOOKUP_KEYS[planCode]?.[kind];
+  if (!lookupKey) return null;
+  const res = await stripeRequest<{ data: Array<{ id: string }> }>(
+    `/prices?lookup_keys[0]=${encodeURIComponent(lookupKey)}&limit=1&active=true`,
+    { method: "GET" },
+  );
+  return res.data?.[0]?.id ?? null;
+}
+
 /** Meter event names per plan/kind — usage is reported against these. */
 export function meterEventName(planCode: string, kind: PriceKind): string {
   return `${planCode}_${kind}`.replace(/[^a-z0-9_]/gi, "_").toLowerCase();
@@ -70,6 +93,13 @@ export async function ensurePriceId(plan: BillingPlanRow, kind: PriceKind, admin
   const column = PRICE_COLUMN[kind];
   const cached = plan[column] as string | null | undefined;
   if (cached) return cached;
+
+  const catalogPriceId = await findCatalogPriceId(String(plan["code"]), kind);
+  if (catalogPriceId) {
+    await admin.from("billing_plans").update({ [column]: catalogPriceId }).eq("code", plan["code"]);
+    plan[column] = catalogPriceId;
+    return catalogPriceId;
+  }
 
   const amount = Number(plan[AMOUNT_COLUMN[kind]] ?? 0);
   if (amount <= 0) throw new Error(`Plan ${plan["code"]} has no price configured for "${kind}"`);
