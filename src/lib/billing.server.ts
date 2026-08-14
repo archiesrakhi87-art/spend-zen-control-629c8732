@@ -323,7 +323,7 @@ export async function reportMeteredUsage(): Promise<{ reported: number }> {
 
   const { data: rows, error } = await db
     .from("account_billing")
-    .select("account_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
+    .select("account_id, customer_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
     .eq("plan.is_metered", true)
     .not("subscription_id", "is", null);
   if (error) throw new Error(error.message);
@@ -332,25 +332,27 @@ export async function reportMeteredUsage(): Promise<{ reported: number }> {
   const timestamp = Math.floor(Date.now() / 1000);
 
   for (const row of rows ?? []) {
-    const [subs, seats, items] = await Promise.all([
+    if (!row.customer_id) continue;
+    const [subs, seats] = await Promise.all([
       db.from("subscriptions").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
       db.from("account_members").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
-      stripeRequest<{ data: Array<{ id: string; price: { metadata?: Record<string, string> } }> }>(
-        "/subscription_items",
-        { method: "GET", params: { subscription: row.subscription_id, limit: 10, "expand[]": "data.price" } },
-      ),
     ]);
 
     const billableSubs = Math.max(0, (subs.count ?? 0) - METERED_FREE_SUBSCRIPTIONS);
     const billableSeats = Math.max(0, (seats.count ?? 0) - METERED_FREE_SEATS);
 
-    for (const item of items.data ?? []) {
-      const kind = item.price?.metadata?.["kind"];
-      const quantity = kind === "metered_seat" ? billableSeats : kind === "metered" ? billableSubs : null;
-      if (quantity === null) continue;
-      await stripeRequest(`/subscription_items/${item.id}/usage_records`, {
-        params: { quantity, timestamp, action: "set" },
-        idempotencyKey: `usage_${item.id}_${new Date().toISOString().slice(0, 10)}`,
+    // Stripe meters replaced legacy usage records: report one meter event per billed dimension.
+    const dimensions: Array<[PriceKind, number]> = [["metered", billableSubs]];
+    if ((row.plan?.metered_seat_price_cents ?? 0) > 0) dimensions.push(["metered_seat", billableSeats]);
+
+    for (const [kind, value] of dimensions) {
+      await stripeRequest("/billing/meter_events", {
+        params: {
+          event_name: meterEventName(row.plan_code, kind),
+          timestamp,
+          payload: { stripe_customer_id: row.customer_id, value: String(value) },
+        },
+        idempotencyKey: `usage_${row.account_id}_${kind}_${new Date().toISOString().slice(0, 10)}`,
       });
       reported += 1;
     }
