@@ -17,10 +17,14 @@ export function useBilling(accountId: string | null | undefined) {
   const confirm = useServerFn(confirmCheckoutSession);
   const queryClient = useQueryClient();
   const confirmedRef = useRef<string | null>(null);
+  const checkoutWindowRef = useRef<Window | null>(null);
 
   const query = useQuery({
     queryKey: ["billing", accountId],
-    queryFn: () => fetchBilling({ data: { account_id: accountId! } }),
+    queryFn: () => {
+      if (!accountId) throw new Error("Choose a workspace before opening billing.");
+      return fetchBilling({ data: { account_id: accountId } });
+    },
     enabled: Boolean(accountId),
   });
 
@@ -46,15 +50,38 @@ export function useBilling(accountId: string | null | undefined) {
 
   const startCheckout = useMutation({
     mutationFn: async (vars: { plan_code: string; interval: CheckoutInterval }) => {
+      if (!accountId) throw new Error("Choose a workspace before subscribing.");
       const { url } = await checkout({
-        data: { account_id: accountId!, ...vars, origin: window.location.origin },
+        data: { account_id: accountId, ...vars, origin: window.location.origin },
       });
+      if (!url) throw new Error("Stripe Checkout did not return a payment link. Please try again.");
       return url;
     },
-    onSuccess: (url) => {
-      window.location.href = url;
+    onMutate: () => {
+      // Open during the click gesture so browsers and the embedded preview do not
+      // block Stripe Checkout as an asynchronous popup.
+      checkoutWindowRef.current = window.open("about:blank", "_blank");
+      if (checkoutWindowRef.current) {
+        checkoutWindowRef.current.opener = null;
+        checkoutWindowRef.current.document.title = "Opening secure checkout…";
+        checkoutWindowRef.current.document.body.textContent = "Opening secure checkout…";
+      }
     },
-    onError: (err: Error) => toast.error(err.message),
+    onSuccess: (url) => {
+      const checkoutWindow = checkoutWindowRef.current;
+      checkoutWindowRef.current = null;
+      if (checkoutWindow && !checkoutWindow.closed) {
+        checkoutWindow.location.replace(url);
+        toast.success("Secure checkout opened in a new tab.");
+        return;
+      }
+      window.location.assign(url);
+    },
+    onError: (err: Error) => {
+      checkoutWindowRef.current?.close();
+      checkoutWindowRef.current = null;
+      toast.error(err.message || "Checkout could not be opened. Please try again.");
+    },
   });
 
   const openPortal = useMutation({
