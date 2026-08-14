@@ -1,6 +1,6 @@
 # Subscription Sense
 
-Build a dual-mode Subscription Spend Management web app called "SubSense" (rename if you like) that helps both SMBs and individuals/households track, control, and optimize recurring subscription spend — SaaS, OTT, cloud, utilities, and consumer services — from one unified platform, without requiring bank account linking.
+Build a dual-mode Subscription Spend Management web app called "SpendZen" (rename if you like) that helps both SMBs and individuals/households track, control, and optimize recurring subscription spend — SaaS, OTT, cloud, utilities, and consumer services — from one unified platform, without requiring bank account linking.
 
 Positioning (bake this into the landing page copy): Most subscription trackers force you to connect your bank account to a third party. SubSense doesn't require that — track everything through quick manual entry or optional email-receipt scanning, so you stay in control of what's shared. This is the core selling point on the landing page, not a footnote.
 
