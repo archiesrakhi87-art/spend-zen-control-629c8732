@@ -119,9 +119,15 @@ async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
 const WEBHOOK_TOLERANCE_SECONDS = 300;
 
 /** Verifies a `Stripe-Signature` header. Returns the parsed event, or throws. */
-export async function verifyStripeWebhook(rawBody: string, signatureHeader: string | null): Promise<any> {
-  const secret = process.env["STRIPE_WEBHOOK_SECRET"];
-  if (!secret) throw new Error("Missing STRIPE_WEBHOOK_SECRET");
+export async function verifyStripeWebhook(
+  rawBody: string,
+  signatureHeader: string | null,
+  env: StripeEnv = currentStripeEnv(),
+): Promise<any> {
+  const secret =
+    (env === "live" ? process.env["PAYMENTS_LIVE_WEBHOOK_SECRET"] : process.env["PAYMENTS_SANDBOX_WEBHOOK_SECRET"]) ??
+    process.env["STRIPE_WEBHOOK_SECRET"];
+  if (!secret) throw new Error("Missing payments webhook signing secret");
   if (!signatureHeader) throw new Error("Missing Stripe-Signature header");
 
   const parts = Object.fromEntries(
