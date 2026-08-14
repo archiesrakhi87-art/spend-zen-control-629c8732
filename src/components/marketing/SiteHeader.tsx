@@ -16,6 +16,7 @@ export function SiteHeader() {
           <Link to="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>
           <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
           <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+          <Link to="/refunds" className="hover:text-foreground transition-colors">Refunds</Link>
         </nav>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">

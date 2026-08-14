@@ -19,10 +19,11 @@ export function SiteFooter() {
           <div className="font-medium text-foreground">Legal</div>
           <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms" className="hover:text-foreground">Terms of Service</Link>
+          <Link to="/refunds" className="hover:text-foreground">Refund Policy</Link>
         </div>
       </div>
       <div className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} SpendZen. Financial data stays on your terms.
+        © {new Date().getFullYear()} SpendZen, operated by Subscription Tracker. Financial data stays on your terms.
       </div>
     </footer>
   );
