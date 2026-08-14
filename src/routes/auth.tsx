@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -104,13 +103,14 @@ function AuthPage() {
   async function handleGoogle() {
     setLoading(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-      if (result.error) throw new Error(String((result.error as any)?.message ?? result.error));
-      if (result.redirected) return;
-      navigate({ to: (search.next as any) || "/dashboard", replace: true });
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/auth" },
+      });
+      if (error) throw error;
+      // On success the browser navigates away to Google immediately.
     } catch (err: any) {
       toast.error(err.message ?? "Google sign-in failed");
-    } finally {
       setLoading(false);
     }
   }
