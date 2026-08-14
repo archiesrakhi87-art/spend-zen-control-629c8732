@@ -48,6 +48,7 @@ function AuthPage() {
     // asynchronously — SIGNED_IN/INITIAL_SESSION must be handled, not just the initial
     // getUser() check below, or a freshly-established session goes unnoticed.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log("[auth] onAuthStateChange:", event, session?.user?.id ?? null);
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
       } else if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user && mode !== "reset") {
@@ -55,7 +56,8 @@ function AuthPage() {
       }
     });
     if (mode !== "reset") {
-      supabase.auth.getUser().then(({ data }) => {
+      supabase.auth.getUser().then(({ data, error }) => {
+        if (error) console.error("[auth] getUser() error:", error.message, error);
         if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
       });
     }
