@@ -117,7 +117,7 @@ export async function startCheckout(args: {
       client_reference_id: args.account_id,
       line_items: lineItems,
       allow_promotion_codes: true,
-      success_url: `${args.origin}/settings?checkout=success`,
+      success_url: `${args.origin}/settings?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${args.origin}/pricing?checkout=cancelled`,
       metadata,
       ...(mode === "subscription" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
