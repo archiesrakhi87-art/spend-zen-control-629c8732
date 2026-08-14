@@ -77,7 +77,9 @@ function AuthPage() {
     });
     if (mode !== "reset") {
       supabase.auth.getUser().then(({ data, error }) => {
-        if (error) console.error("[auth] getUser() error:", error.message, error);
+        if (error && error.name !== "AuthSessionMissingError") {
+          console.error("[auth] getUser() error:", error.message, error);
+        }
         if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
       });
     }
