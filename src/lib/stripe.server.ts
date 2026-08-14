@@ -57,7 +57,22 @@ export async function stripeRequest<T = any>(
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
-  const res = await fetch(url, { method, headers, body: method === "GET" ? undefined : body });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: method === "GET" ? undefined : body,
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === "AbortError") throw new Error(`Stripe request timed out (15s): ${path}`);
+    throw new Error(`Stripe request failed: ${err?.message ?? "network error"}`);
+  } finally {
+    clearTimeout(timeout);
+  }
   const json = (await res.json()) as any;
   if (!res.ok) {
     throw new Error(json?.error?.message ?? `Stripe request failed (${res.status})`);

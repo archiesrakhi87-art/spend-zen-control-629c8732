@@ -9,6 +9,8 @@ import { listMyAccounts } from "@/lib/accounts.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BillingStatusBanner } from "@/components/app/BillingStatusBanner";
 import { PendingCheckout } from "@/components/app/PendingCheckout";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -24,16 +26,43 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthedLayout() {
   const fetchAccounts = useServerFn(listMyAccounts);
   const [accounts, setAccounts] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    fetchAccounts().then((a) => {
-      if (!cancelled) setAccounts(a);
-    });
+    setError(null);
+    fetchAccounts()
+      .then((a) => {
+        if (!cancelled) setAccounts(a);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message ?? "Something went wrong loading your workspace.");
+      });
     return () => {
       cancelled = true;
     };
-  }, [fetchAccounts]);
+  }, [fetchAccounts, attempt]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-8">
+        <div className="text-center space-y-3 max-w-sm">
+          <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+          <p className="font-medium">Couldn't load your workspace</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <Button
+            onClick={() => {
+              setAccounts(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (accounts === null) {
     return (
