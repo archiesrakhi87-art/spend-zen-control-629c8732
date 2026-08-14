@@ -39,8 +39,12 @@ export function useBilling(accountId: string | null | undefined) {
     if (checkoutSuccess !== "success" || confirmedRef.current) return;
     confirmedRef.current = true;
     confirm({ data: { account_id: accountId } })
-      .then(() => {
-        toast.success("Your plan will update in a moment once the payment confirmation arrives.");
+      .then((result) => {
+        toast.success(
+          result?.plan_code
+            ? "Payment confirmed — your new plan is active."
+            : "Payment received. Your plan updates as soon as the confirmation lands.",
+        );
         void queryClient.invalidateQueries({ queryKey: ["billing", accountId] });
         params.delete("checkout");
         params.delete("session_id");
