@@ -1,24 +1,32 @@
 /**
- * Minimal Stripe REST client (no SDK — keeps the Worker bundle edge-safe).
+ * Minimal Stripe REST client routed through Lovable's managed payments gateway
+ * (no SDK — keeps the Worker bundle edge-safe).
  * Server-only: never import this from browser code.
  */
-const STRIPE_API = "https://api.stripe.com/v1";
+const STRIPE_API = "https://connector-gateway.lovable.dev/stripe/v1";
+
+export type StripeEnv = "sandbox" | "live";
 
 export class StripeNotConfiguredError extends Error {
   constructor() {
-    super("Stripe is not configured. Add STRIPE_SECRET_KEY in Project Settings → Secrets.");
+    super("Payments are not configured for this project yet.");
     this.name = "StripeNotConfiguredError";
   }
 }
 
-function secretKey(): string {
-  const key = process.env["STRIPE_SECRET_KEY"];
+/** Which managed environment to talk to: live when live keys exist in production. */
+export function currentStripeEnv(): StripeEnv {
+  return process.env["NODE_ENV"] === "production" && process.env["STRIPE_LIVE_API_KEY"] ? "live" : "sandbox";
+}
+
+function connectionApiKey(env: StripeEnv = currentStripeEnv()): string {
+  const key = env === "live" ? process.env["STRIPE_LIVE_API_KEY"] : process.env["STRIPE_SANDBOX_API_KEY"];
   if (!key) throw new StripeNotConfiguredError();
   return key;
 }
 
 export function isStripeConfigured(): boolean {
-  return Boolean(process.env["STRIPE_SECRET_KEY"]);
+  return Boolean(process.env["STRIPE_SANDBOX_API_KEY"] || process.env["STRIPE_LIVE_API_KEY"]);
 }
 
 /** Flattens nested objects/arrays into Stripe's bracket form-encoding. */
@@ -46,14 +54,23 @@ function encode(params: Record<string, unknown>, prefix = ""): string[] {
 
 export async function stripeRequest<T = any>(
   path: string,
-  options: { method?: "GET" | "POST"; params?: Record<string, unknown>; idempotencyKey?: string } = {},
+  options: {
+    method?: "GET" | "POST";
+    params?: Record<string, unknown>;
+    idempotencyKey?: string;
+    env?: StripeEnv;
+  } = {},
 ): Promise<T> {
-  const { method = "POST", params = {}, idempotencyKey } = options;
+  const { method = "POST", params = {}, idempotencyKey, env = currentStripeEnv() } = options;
+  const apiKey = connectionApiKey(env);
+  const lovableApiKey = process.env["LOVABLE_API_KEY"];
+  if (!lovableApiKey) throw new StripeNotConfiguredError();
   const body = encode(params).join("&");
   const url = method === "GET" && body ? `${STRIPE_API}${path}?${body}` : `${STRIPE_API}${path}`;
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${secretKey()}`,
     "Content-Type": "application/x-www-form-urlencoded",
+    "X-Connection-Api-Key": apiKey,
+    "Lovable-API-Key": lovableApiKey,
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
@@ -102,9 +119,15 @@ async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
 const WEBHOOK_TOLERANCE_SECONDS = 300;
 
 /** Verifies a `Stripe-Signature` header. Returns the parsed event, or throws. */
-export async function verifyStripeWebhook(rawBody: string, signatureHeader: string | null): Promise<any> {
-  const secret = process.env["STRIPE_WEBHOOK_SECRET"];
-  if (!secret) throw new Error("Missing STRIPE_WEBHOOK_SECRET");
+export async function verifyStripeWebhook(
+  rawBody: string,
+  signatureHeader: string | null,
+  env: StripeEnv = currentStripeEnv(),
+): Promise<any> {
+  const secret =
+    (env === "live" ? process.env["PAYMENTS_LIVE_WEBHOOK_SECRET"] : process.env["PAYMENTS_SANDBOX_WEBHOOK_SECRET"]) ??
+    process.env["STRIPE_WEBHOOK_SECRET"];
+  if (!secret) throw new Error("Missing payments webhook signing secret");
   if (!signatureHeader) throw new Error("Missing Stripe-Signature header");
 
   const parts = Object.fromEntries(
