@@ -396,8 +396,12 @@ async function currentPlan(db: any, accountId: string): Promise<string> {
 }
 
 async function planCodeFromPrice(db: any, priceExternalId: string): Promise<string> {
-  // Map price external id back to plan code. The price id prefix is the plan code.
-  const { data } = await db.from("billing_plans").select("code").maybeSingle();
+  // Map price external id back to plan code by matching the stored Paddle price lookup keys.
+  const { data } = await db
+    .from("billing_plans")
+    .select("code")
+    .or(`paddle_price_id_month.eq.${priceExternalId},paddle_price_id_year.eq.${priceExternalId},paddle_price_id_once.eq.${priceExternalId},paddle_price_id_metered.eq.${priceExternalId},paddle_price_id_metered_seat.eq.${priceExternalId}`)
+    .maybeSingle();
   if (data?.code) return data.code;
   // Fallback: derive from the price external id.
   if (priceExternalId.startsWith("business")) {
