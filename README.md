@@ -187,11 +187,23 @@ The project is configured to build for Vercel via the `vercel` Nitro preset in `
 
 1. Push this repo to GitHub/GitLab/Bitbucket.
 2. Import the repo in [Vercel](https://vercel.com).
-3. In the Vercel project settings, add every environment variable from `.env.example`:
+3. In the Vercel project settings, add every environment variable from `.env.example`, using the **real** values (never the placeholder text):
    - `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
-   - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`
+   - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `CRON_SECRET`
 4. Deploy. Vercel will run `bun run build` and use the Nitro Vercel output.
-5. Update your Stripe webhook endpoint to `https://<your-vercel-domain>/api/public/webhooks/stripe` and copy the new signing secret into Vercel's `STRIPE_WEBHOOK_SECRET`.
+5. Add your Vercel origin (e.g. `https://<your-vercel-domain>`) to the backend's auth **redirect allow-list**, and set the Site URL to whichever domain is canonical. Without this, Google sign-in and confirmation/reset emails bounce back to the wrong host.
+6. Update your Stripe webhook endpoint to `https://<your-vercel-domain>/api/public/webhooks/stripe` and copy the new signing secret into Vercel's `STRIPE_WEBHOOK_SECRET`.
 
-Note: Lovable Cloud (Supabase) remains the backend, so auth, database, and storage continue to work on Vercel. The Lovable-managed preview at https://spend-zen-control.lovable.app can stay published or be unpublished once the Vercel domain becomes canonical.
+### Troubleshooting: sign-in fails on Vercel
+
+If clicking "Continue with Google" lands on `your-project.supabase.co` with
+`DNS_PROBE_FINISHED_NXDOMAIN`, the build was compiled with the placeholder
+`VITE_SUPABASE_URL` from `.env.example`. Set the real value in Vercel and
+redeploy **with the build cache disabled** — `VITE_*` variables are inlined at
+build time, so editing them without rebuilding changes nothing.
+
+If sign-in works but redirects to the wrong domain, the Vercel origin is
+missing from the backend auth redirect allow-list (step 5).
+
+Note: Lovable Cloud (Supabase) remains the backend, so auth, database, and storage continue to work on Vercel. `SUPABASE_SERVICE_ROLE_KEY` and the database password are not retrievable on Lovable Cloud, so a fully independent Vercel deployment needs its own backend project. The Lovable-managed site at https://spend-zen-control.lovable.app can stay published or be unpublished once the Vercel domain becomes canonical.
