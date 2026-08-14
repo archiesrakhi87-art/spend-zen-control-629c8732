@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
-import { METERED_FREE_SUBSCRIPTIONS, type CheckoutInterval } from "@/lib/billing-constants";
+import { METERED_FREE_SUBSCRIPTIONS, TRIAL_DAYS, type CheckoutInterval } from "@/lib/billing-constants";
 
 export type BillingPlan = {
   code: string;
