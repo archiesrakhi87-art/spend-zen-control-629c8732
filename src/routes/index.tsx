@@ -98,7 +98,7 @@ function Hero() {
           </Button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          14-day free trial · Plus $3.99/mo · Family $8.99/mo · Business from $19/mo
+          Free forever for 5 subscriptions · 14-day trial on paid plans · Plus $3.59/mo · Business $13.50/mo
         </p>
       </div>
     </section>
