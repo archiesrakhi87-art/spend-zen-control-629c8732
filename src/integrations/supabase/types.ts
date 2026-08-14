@@ -22,8 +22,11 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           customer_id: string | null
+          environment: string
           grace_period_ends_at: string | null
           is_lifetime: boolean
+          paddle_subscription_id: string | null
+          paddle_transaction_id: string | null
           plan_code: string
           provider: string
           status: string
@@ -37,8 +40,11 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           customer_id?: string | null
+          environment?: string
           grace_period_ends_at?: string | null
           is_lifetime?: boolean
+          paddle_subscription_id?: string | null
+          paddle_transaction_id?: string | null
           plan_code: string
           provider?: string
           status?: string
@@ -52,8 +58,11 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           customer_id?: string | null
+          environment?: string
           grace_period_ends_at?: string | null
           is_lifetime?: boolean
+          paddle_subscription_id?: string | null
+          paddle_transaction_id?: string | null
           plan_code?: string
           provider?: string
           status?: string
@@ -264,6 +273,11 @@ export type Database = {
           metered_unit: string | null
           metered_unit_price_cents: number
           name: string
+          paddle_price_id_metered: string | null
+          paddle_price_id_metered_seat: string | null
+          paddle_price_id_month: string | null
+          paddle_price_id_once: string | null
+          paddle_price_id_year: string | null
           price_monthly_cents: number
           price_once_cents: number
           price_yearly_cents: number
@@ -297,6 +311,11 @@ export type Database = {
           metered_unit?: string | null
           metered_unit_price_cents?: number
           name: string
+          paddle_price_id_metered?: string | null
+          paddle_price_id_metered_seat?: string | null
+          paddle_price_id_month?: string | null
+          paddle_price_id_once?: string | null
+          paddle_price_id_year?: string | null
           price_monthly_cents?: number
           price_once_cents?: number
           price_yearly_cents?: number
@@ -330,6 +349,11 @@ export type Database = {
           metered_unit?: string | null
           metered_unit_price_cents?: number
           name?: string
+          paddle_price_id_metered?: string | null
+          paddle_price_id_metered_seat?: string | null
+          paddle_price_id_month?: string | null
+          paddle_price_id_once?: string | null
+          paddle_price_id_year?: string | null
           price_monthly_cents?: number
           price_once_cents?: number
           price_yearly_cents?: number
@@ -430,6 +454,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "outbound_emails_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments_webhook_events: {
+        Row: {
+          account_id: string | null
+          error_message: string | null
+          event_id: string | null
+          event_type: string | null
+          id: string
+          livemode: boolean | null
+          received_at: string
+          signature_header: string | null
+          signature_valid: boolean
+          status: string
+        }
+        Insert: {
+          account_id?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          livemode?: boolean | null
+          received_at?: string
+          signature_header?: string | null
+          signature_valid?: boolean
+          status?: string
+        }
+        Update: {
+          account_id?: string | null
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          id?: string
+          livemode?: boolean | null
+          received_at?: string
+          signature_header?: string | null
+          signature_valid?: boolean
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_webhook_events_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
