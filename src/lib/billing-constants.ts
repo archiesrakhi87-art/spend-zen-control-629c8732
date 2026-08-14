@@ -21,6 +21,12 @@ export const FREE_PLAN_BY_AUDIENCE: Record<string, string> = {
 export const METERED_FREE_SUBSCRIPTIONS = 5;
 export const METERED_FREE_SEATS = 1;
 
+/** Free-trial length applied to recurring (monthly/yearly) plans. */
+export const TRIAL_DAYS = 14;
+
+/** Days of continued access after a failed payment before the workspace drops to Free. */
+export const GRACE_PERIOD_DAYS = 7;
+
 export const ENTERPRISE_MAILTO = "mailto:hello@spendzen.app?subject=Enterprise%20inquiry";
 
 /** sessionStorage key used to resume a checkout started from the public pricing page. */
@@ -33,6 +39,9 @@ export type CheckoutInterval = "month" | "year" | "one_time" | "metered";
 
 /** Statuses that mean the workspace is in a payment-failure grace period. */
 export const GRACE_STATUSES = ["past_due", "unpaid"] as const;
+
+/** Statuses that still grant paid entitlement. */
+export const ACTIVE_STATUSES = ["active", "trialing", "past_due", "unpaid"] as const;
 
 export const PLAN_LIMIT_ERRORS = {
   subscriptions: "PLAN_LIMIT_SUBSCRIPTIONS",
