@@ -159,7 +159,10 @@ function MembersPage() {
             </div>
           ) : (
             <ul className="divide-y">
-              {(data?.members ?? []).map((m) => (
+              {(data?.members ?? []).map((m) => {
+                const isSelf = m.user_id === data?.myUserId;
+                const editable = manage && m.role !== "owner" && !isSelf;
+                return (
                 <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground">
                     <Users className="h-4 w-4" />
@@ -168,7 +171,7 @@ function MembersPage() {
                     <div className="font-medium truncate">{m.display_name ?? m.email ?? "Member"}</div>
                     <div className="text-xs text-muted-foreground truncate">{m.email ?? "—"}</div>
                   </div>
-                  {manage && m.role !== "owner" ? (
+                  {editable ? (
                     <Select
                       value={m.role}
                       onValueChange={(v) => roleMut.mutate({ member_id: m.id, role: v })}
@@ -181,9 +184,9 @@ function MembersPage() {
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Badge variant="secondary">{roleLabel(m.role)}</Badge>
+                    <Badge variant="secondary">{roleLabel(m.role)}{isSelf ? " · you" : ""}</Badge>
                   )}
-                  {manage && m.role !== "owner" && (
+                  {editable && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -195,7 +198,8 @@ function MembersPage() {
                     </Button>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </CardContent>

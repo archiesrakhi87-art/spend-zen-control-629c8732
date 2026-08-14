@@ -50,6 +50,7 @@ export const listMembersAndInvites = createServerFn({ method: "GET" })
 
     return {
       myRole: membership.role as string,
+      myUserId: context.userId,
       members: (members ?? []).map((m) => ({ ...m, email: emails.get(m.user_id) ?? null })),
       invites: (invites ?? []) as {
         id: string;
