@@ -242,8 +242,7 @@ function MembersPage() {
                     </Button>
                   )}
                 </li>
-                );
-              })}
+              ))}
             </ul>
           )}
         </CardContent>
