@@ -1,6 +1,6 @@
-/** Server-only helpers for the Stripe webhook delivery log. */
+/** Server-only helpers for the payments webhook delivery log. */
 
-const TABLE = "stripe_webhook_events";
+const TABLE = "payments_webhook_events";
 export const WEBHOOK_LOG_LIMIT = 25;
 /** Roles allowed to inspect webhook deliveries. */
 export const WEBHOOK_VIEWER_ROLES = ["owner", "admin", "finance_manager", "household_manager"] as const;
@@ -22,9 +22,22 @@ async function admin() {
   return supabaseAdmin as any;
 }
 
-/** Truncates the Stripe-Signature header so the log is readable but not fully echoed. */
+/** Truncates the signature header so the log is readable but not fully echoed. */
 function previewSignature(header: string | null): string | null {
   if (!header) return null;
+  // Paddle-Signature: ts=<timestamp>,h1=<hex>
+  if (header.includes("h1=")) {
+    const parts = Object.fromEntries(
+      header.split(",").map((p) => {
+        const i = p.indexOf("=");
+        return [p.slice(0, i).trim(), p.slice(i + 1).trim()];
+      }),
+    ) as Record<string, string>;
+    const ts = parts["ts"] ?? "?";
+    const h1 = parts["h1"] ?? "";
+    return `ts=${ts}, h1=${h1.slice(0, 12)}…${h1.slice(-6)}`;
+  }
+  // Stripe-Signature: t=<timestamp>,v1=<hex>
   const parts = Object.fromEntries(
     header.split(",").map((p) => {
       const i = p.indexOf("=");

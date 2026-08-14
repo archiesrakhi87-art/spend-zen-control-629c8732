@@ -18,7 +18,7 @@ export const getAccountBilling = createServerFn({ method: "GET" })
     return getBillingSnapshot(context.supabase, data.account_id);
   });
 
-/** Creates a Stripe Checkout session for a recurring, lifetime, or metered plan. */
+/** Prepares Paddle Checkout data for a recurring, lifetime, or metered plan. */
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(checkoutSchema)
@@ -32,16 +32,16 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     });
   });
 
-/** Creates a Stripe Customer Portal session for self-serve plan management. */
+/** Lightweight confirmation that the user returned from checkout. Webhooks apply the entitlement. */
 export const confirmCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(z.object({ account_id: z.string().uuid(), session_id: z.string().min(10).max(200) }))
+  .validator(z.object({ account_id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const { confirmCheckout } = await import("./billing.server");
-    return confirmCheckout(context.supabase, data.account_id, data.session_id);
+    return confirmCheckout(context.supabase, data.account_id);
   });
 
-/** Creates a Stripe Customer Portal session for self-serve plan management. */
+/** Creates a Paddle customer-portal session for self-serve plan management. */
 export const createPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(z.object({ account_id: z.string().uuid(), origin: z.string().url() }))

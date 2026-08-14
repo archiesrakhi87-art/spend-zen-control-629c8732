@@ -10,6 +10,7 @@ import {
 } from "@/lib/billing.functions";
 import type { CheckoutInterval } from "@/lib/billing-constants";
 import { useHasSession } from "@/hooks/use-auth-session";
+import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
 
 export function useBilling(accountId: string | null | undefined) {
   const fetchBilling = useServerFn(getAccountBilling);
@@ -17,8 +18,7 @@ export function useBilling(accountId: string | null | undefined) {
   const portal = useServerFn(createPortalSession);
   const confirm = useServerFn(confirmCheckoutSession);
   const queryClient = useQueryClient();
-  const confirmedRef = useRef<string | null>(null);
-  const checkoutWindowRef = useRef<Window | null>(null);
+  const confirmedRef = useRef<boolean>(false);
   const hasSession = useHasSession();
 
   const query = useQuery({
@@ -31,20 +31,19 @@ export function useBilling(accountId: string | null | undefined) {
     retry: false,
   });
 
-  // Reconcile straight from the Checkout Session on return, so the new plan shows
-  // immediately even if the Stripe webhook is delayed.
+  // Reconcile from the success query param when the user returns from checkout.
   useEffect(() => {
     if (!accountId || hasSession !== true || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get("session_id");
-    if (!sessionId || confirmedRef.current === sessionId) return;
-    confirmedRef.current = sessionId;
-    confirm({ data: { account_id: accountId, session_id: sessionId } })
-      .then((res) => {
-        if (res?.plan_code) toast.success("Your plan is active.");
+    const checkoutSuccess = params.get("checkout");
+    if (checkoutSuccess !== "success" || confirmedRef.current) return;
+    confirmedRef.current = true;
+    confirm({ data: { account_id: accountId } })
+      .then(() => {
+        toast.success("Your plan will update in a moment once the payment confirmation arrives.");
         void queryClient.invalidateQueries({ queryKey: ["billing", accountId] });
-        params.delete("session_id");
         params.delete("checkout");
+        params.delete("session_id");
         const search = params.toString();
         window.history.replaceState({}, "", window.location.pathname + (search ? `?${search}` : ""));
       })
@@ -54,35 +53,28 @@ export function useBilling(accountId: string | null | undefined) {
   const startCheckout = useMutation({
     mutationFn: async (vars: { plan_code: string; interval: CheckoutInterval }) => {
       if (!accountId) throw new Error("Choose a workspace before subscribing.");
-      const { url } = await checkout({
+      const payload = await checkout({
         data: { account_id: accountId, ...vars, origin: window.location.origin },
       });
-      if (!url) throw new Error("Stripe Checkout did not return a payment link. Please try again.");
-      return url;
+      if (!payload?.priceIds?.length) throw new Error("Checkout did not return any prices. Please try again.");
+      return payload;
     },
-    onMutate: () => {
-      // Open during the click gesture so browsers and the embedded preview do not
-      // block Stripe Checkout as an asynchronous popup.
-      checkoutWindowRef.current = window.open("about:blank", "_blank");
-      if (checkoutWindowRef.current) {
-        checkoutWindowRef.current.opener = null;
-        checkoutWindowRef.current.document.title = "Opening secure checkout…";
-        checkoutWindowRef.current.document.body.textContent = "Opening secure checkout…";
-      }
-    },
-    onSuccess: (url) => {
-      const checkoutWindow = checkoutWindowRef.current;
-      checkoutWindowRef.current = null;
-      if (checkoutWindow && !checkoutWindow.closed) {
-        checkoutWindow.location.replace(url);
-        toast.success("Secure checkout opened in a new tab.");
-        return;
-      }
-      window.location.assign(url);
+    onSuccess: async (payload) => {
+      await initializePaddle();
+      const priceIds = await Promise.all(payload.priceIds.map((id) => getPaddlePriceId(id)));
+      window.Paddle.Checkout.open({
+        items: priceIds.map((id) => ({ priceId: id, quantity: 1 })),
+        customer: payload.customerEmail ? { email: payload.customerEmail } : undefined,
+        customData: payload.customData,
+        settings: {
+          displayMode: "overlay",
+          successUrl: payload.successUrl,
+          allowLogout: false,
+          variant: "one-page",
+        },
+      });
     },
     onError: (err: Error) => {
-      checkoutWindowRef.current?.close();
-      checkoutWindowRef.current = null;
       toast.error(err.message || "Checkout could not be opened. Please try again.");
     },
   });
@@ -93,7 +85,7 @@ export function useBilling(accountId: string | null | undefined) {
       return url;
     },
     onSuccess: (url) => {
-      window.location.href = url;
+      window.open(url, "_blank");
     },
     onError: (err: Error) => toast.error(err.message),
   });

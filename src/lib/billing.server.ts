@@ -1,6 +1,6 @@
 /** Server-only billing orchestration: checkout, portal, entitlement sync, usage reporting. */
-import { stripeRequest, isStripeConfigured, StripeNotConfiguredError } from "./stripe.server";
-import { ensurePriceId, meterEventName, type PriceKind } from "./billing-catalog.server";
+import { gatewayFetch, isPaddleConfigured, PaddleNotConfiguredError, currentPaddleEnv, type PaddleEnv } from "./paddle.server";
+import { ensurePriceId, type PriceKind } from "./billing-catalog.server";
 import {
   FREE_PLAN_BY_AUDIENCE,
   GRACE_STATUSES,
@@ -23,7 +23,7 @@ export type BillingSnapshot = {
   billing: Record<string, any> | null;
   usage: { subscriptions: number; seats: number };
   inGracePeriod: boolean;
-  stripeReady: boolean;
+  paddleReady: boolean;
 };
 
 export async function getBillingSnapshot(supabase: any, accountId: string): Promise<BillingSnapshot> {
@@ -47,7 +47,7 @@ export async function getBillingSnapshot(supabase: any, accountId: string): Prom
     billing: billing ?? null,
     usage: { subscriptions: subs.count ?? 0, seats: seats.count ?? 0 },
     inGracePeriod: (GRACE_STATUSES as readonly string[]).includes(status),
-    stripeReady: isStripeConfigured(),
+    paddleReady: isPaddleConfigured(),
   };
 }
 
@@ -61,7 +61,14 @@ async function requireMembership(supabase: any, accountId: string) {
   return data;
 }
 
-async function ensureCustomer(db: any, accountId: string, planCode: string, email?: string, name?: string) {
+async function ensureCustomer(
+  env: PaddleEnv,
+  db: any,
+  accountId: string,
+  planCode: string,
+  email?: string,
+  name?: string,
+) {
   const { data: existing } = await db
     .from("account_billing")
     .select("customer_id")
@@ -69,14 +76,22 @@ async function ensureCustomer(db: any, accountId: string, planCode: string, emai
     .maybeSingle();
   if (existing?.customer_id) return existing.customer_id as string;
 
-  const customer = await stripeRequest<{ id: string }>("/customers", {
-    params: { email, name, metadata: { account_id: accountId } },
+  const result = await gatewayFetch<{ data: { id: string } }>(env, "/customers", {
+    body: { email, name },
   });
   await db
     .from("account_billing")
-    .upsert({ account_id: accountId, plan_code: planCode, customer_id: customer.id }, { onConflict: "account_id" });
-  return customer.id;
+    .upsert({ account_id: accountId, plan_code: planCode, customer_id: result.data.id }, { onConflict: "account_id" });
+  return result.data.id;
 }
+
+export type CheckoutPayload = {
+  priceIds: string[];
+  customerEmail?: string;
+  customData: { account_id: string };
+  successUrl: string;
+  cancelUrl: string;
+};
 
 export async function startCheckout(args: {
   supabase: any;
@@ -86,8 +101,10 @@ export async function startCheckout(args: {
   plan_code: string;
   interval: "month" | "year" | "one_time" | "metered";
   origin: string;
-}): Promise<{ url: string }> {
-  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+  env?: PaddleEnv;
+}): Promise<CheckoutPayload> {
+  if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
+  const env = args.env ?? currentEnv();
   const account = await requireMembership(args.supabase, args.account_id);
   const db = await admin();
 
@@ -96,91 +113,72 @@ export async function startCheckout(args: {
   if (plan.is_contact_sales) throw new Error("This plan is sales-assisted, not self-serve");
   if (plan.audience !== account.account_type) throw new Error("This plan does not match the workspace type");
 
-  const customer = await ensureCustomer(db, args.account_id, account.plan_code, args.email, account.name);
+  const customer = await ensureCustomer(env, db, args.account_id, account.plan_code, args.email, account.name);
 
-  const lineItems: Array<Record<string, unknown>> = [];
-  let mode: "subscription" | "payment" = "subscription";
+  const priceIds: string[] = [];
 
   if (args.interval === "one_time") {
-    mode = "payment";
-    lineItems.push({ price: await ensurePriceId(plan, "once", db), quantity: 1 });
+    priceIds.push(await ensurePriceId(env, plan, "once", db));
   } else if (args.interval === "metered") {
     const kinds: PriceKind[] = plan.metered_seat_price_cents > 0 ? ["metered_seat", "metered"] : ["metered"];
-    for (const kind of kinds) lineItems.push({ price: await ensurePriceId(plan, kind, db) });
+    for (const kind of kinds) priceIds.push(await ensurePriceId(env, plan, kind, db));
   } else {
     const kind: PriceKind = args.interval === "year" ? "year" : "month";
-    lineItems.push({ price: await ensurePriceId(plan, kind, db), quantity: 1 });
+    priceIds.push(await ensurePriceId(env, plan, kind, db));
   }
 
-  const metadata = { account_id: args.account_id, plan_code: plan.code, interval: args.interval };
-  const session = await stripeRequest<{ url: string }>("/checkout/sessions", {
-    params: {
-      mode,
-      customer,
-      client_reference_id: args.account_id,
-      line_items: lineItems,
-      allow_promotion_codes: true,
-      success_url: `${args.origin}/settings?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${args.origin}/pricing?checkout=cancelled`,
-      metadata,
-      ...(mode === "subscription" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
-    },
-  });
-  return { url: session.url };
+  return {
+    priceIds,
+    customerEmail: args.email,
+    customData: { account_id: args.account_id },
+    successUrl: `${args.origin}/settings?checkout=success`,
+    cancelUrl: `${args.origin}/pricing?checkout=cancelled`,
+  };
 }
 
 /**
- * Reconciles entitlement straight from a completed Checkout Session.
- * Runs when the customer lands back on /settings, so the plan is correct even
- * before (or without) the webhook delivery.
+ * Reconciles entitlement straight from a completed checkout.
+ * Paddle does not expose a server-side session id like Stripe, so this is a
+ * lightweight no-op that invalidates the billing query. Webhooks carry the
+ * authoritative entitlement update.
  */
 export async function confirmCheckout(
   supabase: any,
   accountId: string,
-  sessionId: string,
 ): Promise<{ plan_code: string | null }> {
-  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+  if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
   await requireMembership(supabase, accountId);
-
-  const session = await stripeRequest<any>(`/checkout/sessions/${sessionId}`, { method: "GET" });
-  const sessionAccount = session?.metadata?.account_id ?? session?.client_reference_id;
-  if (sessionAccount !== accountId) throw new Error("Checkout session does not belong to this workspace");
-  if (session.status !== "complete") return { plan_code: null };
-
-  const planCode = session.metadata?.plan_code;
-  const interval = session.metadata?.interval ?? "month";
-  if (!planCode) return { plan_code: null };
-
-  const db = await admin();
-  await applyEntitlement(db, accountId, {
-    plan_code: planCode,
-    customer_id: session.customer,
-    subscription_id: session.subscription ?? null,
-    status: "active",
-    billing_interval: interval,
-    is_lifetime: interval === "one_time",
-    grace_period_ends_at: null,
-    cancel_at_period_end: false,
-  });
-  await queuePurchaseEmail(db, accountId, {
-    plan_code: planCode,
-    interval,
-    reference: session.id,
-    email: session.customer_details?.email ?? session.customer_email ?? null,
-  });
-  return { plan_code: planCode };
+  // The actual entitlement is applied by the webhook. Returning null keeps
+  // the UI from showing a stale success state before the webhook lands.
+  return { plan_code: null };
 }
 
-export async function startPortal(supabase: any, accountId: string, origin: string): Promise<{ url: string }> {
-  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+export async function startPortal(
+  supabase: any,
+  accountId: string,
+  origin: string,
+  env?: PaddleEnv,
+): Promise<{ url: string }> {
+  if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
   await requireMembership(supabase, accountId);
+  const targetEnv = env ?? currentEnv();
   const db = await admin();
-  const { data } = await db.from("account_billing").select("customer_id").eq("account_id", accountId).maybeSingle();
+  const { data } = await db.from("account_billing").select("customer_id, subscription_id").eq("account_id", accountId).maybeSingle();
   if (!data?.customer_id) throw new Error("No billing account yet — choose a plan first.");
-  const session = await stripeRequest<{ url: string }>("/billing_portal/sessions", {
-    params: { customer: data.customer_id, return_url: `${origin}/settings` },
-  });
-  return { url: session.url };
+
+  const result = await gatewayFetch<{ data: { urls: { general?: { overview?: string } } } }>(
+    targetEnv,
+    "/customer-portal-sessions",
+    {
+      body: {
+        customer_id: data.customer_id,
+        ...(data.subscription_id ? { subscription_ids: [data.subscription_id] } : {}),
+      },
+    },
+  );
+  const url = result.data?.urls?.general?.overview;
+  if (!url) throw new Error("Paddle did not return a portal URL.");
+  return { url };
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,11 +199,6 @@ async function applyEntitlement(
   await db.from("accounts").update({ plan_code: patch.plan_code }).eq("id", accountId);
 }
 
-/**
- * Queues the receipt / welcome email for a completed purchase. Delivery is
- * handled by the email worker once a sending domain is configured; queueing
- * here keeps the webhook fast and idempotent-ish per subscription/session.
- */
 async function queuePurchaseEmail(
   db: any,
   accountId: string,
@@ -244,81 +237,92 @@ async function queuePurchaseEmail(
       },
     });
   } catch (err) {
-    // Never fail a webhook because of the email queue.
     console.error("Could not queue purchase email:", (err as Error).message);
   }
 }
 
-export async function handleStripeEvent(event: any): Promise<void> {
-  const db = await admin();
-  const object = event?.data?.object ?? {};
-  const accountId: string | undefined =
-    object?.metadata?.account_id ?? object?.client_reference_id ?? undefined;
+function accountIdFromEvent(data: any): string | undefined {
+  return data?.customData?.account_id ?? undefined;
+}
 
-  switch (event.type) {
-    case "checkout.session.completed": {
-      if (!accountId) return;
-      const planCode = object.metadata?.plan_code;
-      const interval = object.metadata?.interval ?? "month";
-      if (!planCode) return;
+export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<void> {
+  const db = await admin();
+  const data = event?.data ?? {};
+
+  switch (event.event_type) {
+    case "subscription.created": {
+      const accountId = accountIdFromEvent(data);
+      if (!accountId) {
+        console.error("No account_id in subscription.created customData");
+        return;
+      }
+      const item = data.items?.[0];
+      const priceExternalId = item?.price?.import_meta?.external_id ?? item?.price?.external_id;
+      const productExternalId = item?.product?.import_meta?.external_id ?? item?.product?.external_id;
+      if (!priceExternalId || !productExternalId) {
+        console.warn("Skipping subscription: missing external_id", {
+          rawPriceId: item?.price?.id,
+          rawProductId: item?.product?.id,
+        });
+        return;
+      }
+
+      const planCode = await planCodeFromPrice(db, priceExternalId);
+      const interval = priceExternalId.includes("_year") ? "year" : "month";
       await applyEntitlement(db, accountId, {
         plan_code: planCode,
-        customer_id: object.customer,
-        subscription_id: object.subscription ?? null,
-        status: "active",
+        provider: "paddle",
+        customer_id: data.customer_id,
+        subscription_id: data.id,
+        status: data.status,
         billing_interval: interval,
-        is_lifetime: interval === "one_time",
-        grace_period_ends_at: null,
+        is_lifetime: false,
+        current_period_end: data.current_billing_period?.ends_at ?? null,
         cancel_at_period_end: false,
+        grace_period_ends_at: null,
       });
       await queuePurchaseEmail(db, accountId, {
         plan_code: planCode,
         interval,
-        reference: object.id,
-        email: object.customer_details?.email ?? object.customer_email ?? null,
+        reference: data.id,
+        email: data.customer?.email ?? null,
       });
       return;
     }
 
-    case "customer.subscription.created":
-    case "customer.subscription.updated": {
-      const id = accountId ?? (await accountFromCustomer(db, object.customer));
-      if (!id) return;
-      const planCode = object.metadata?.plan_code;
-      const status = object.status as string;
-      if (status === "canceled" || status === "incomplete_expired") {
-        await applyEntitlement(db, id, {
-          plan_code: await freePlanFor(db, id),
+    case "subscription.updated": {
+      const accountId = await accountIdFromSubscription(db, data.id);
+      if (!accountId) return;
+
+      if (data.status === "canceled") {
+        await applyEntitlement(db, accountId, {
+          plan_code: await freePlanFor(db, accountId),
           status: "canceled",
           subscription_id: null,
           grace_period_ends_at: null,
         });
         return;
       }
-      await applyEntitlement(db, id, {
-        plan_code: planCode ?? (await currentPlan(db, id)),
-        customer_id: object.customer,
-        subscription_id: object.id,
-        status,
-        cancel_at_period_end: Boolean(object.cancel_at_period_end),
-        current_period_end: object.current_period_end
-          ? new Date(object.current_period_end * 1000).toISOString()
-          : null,
-        grace_period_ends_at: (GRACE_STATUSES as readonly string[]).includes(status)
-          ? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000).toISOString()
-          : null,
+
+      const planCode = await currentPlan(db, accountId);
+      const grace = data.status === "past_due" ? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000).toISOString() : null;
+      await applyEntitlement(db, accountId, {
+        plan_code: planCode,
+        status: data.status,
+        current_period_end: data.current_billing_period?.ends_at ?? null,
+        cancel_at_period_end: data.scheduled_change?.action === "cancel",
+        grace_period_ends_at: grace,
       });
       return;
     }
 
-    case "customer.subscription.deleted": {
-      const id = accountId ?? (await accountFromCustomer(db, object.customer));
-      if (!id) return;
-      // Lifetime purchases are never revoked by a subscription ending.
-      const { data: row } = await db.from("account_billing").select("is_lifetime").eq("account_id", id).maybeSingle();
+    case "subscription.canceled": {
+      const accountId = await accountIdFromSubscription(db, data.id);
+      if (!accountId) return;
+      const { data: row } = await db.from("account_billing").select("is_lifetime").eq("account_id", accountId).maybeSingle();
       if (row?.is_lifetime) return;
-      await applyEntitlement(db, id, {
-        plan_code: await freePlanFor(db, id),
+      await applyEntitlement(db, accountId, {
+        plan_code: await freePlanFor(db, accountId),
         status: "canceled",
         subscription_id: null,
         grace_period_ends_at: null,
@@ -326,37 +330,46 @@ export async function handleStripeEvent(event: any): Promise<void> {
       return;
     }
 
-    case "invoice.payment_failed": {
-      const id = accountId ?? (await accountFromCustomer(db, object.customer));
-      if (!id) return;
-      const finalAttempt = object.next_payment_attempt === null;
-      if (finalAttempt) {
-        // Never suspend — downgrade to Free instead.
-        await applyEntitlement(db, id, {
-          plan_code: await freePlanFor(db, id),
-          status: "downgraded",
-          subscription_id: null,
-          grace_period_ends_at: null,
-        });
-      } else {
-        await db
-          .from("account_billing")
-          .update({
-            status: "past_due",
-            grace_period_ends_at: new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000).toISOString(),
-          })
-          .eq("account_id", id);
+    case "transaction.completed": {
+      const accountId = accountIdFromEvent(data);
+      if (!accountId) return;
+      // One-time (lifetime) purchases do not create a subscription.
+      if (data.origin === "subscription_recurring_charge") {
+        await db.from("account_billing").update({ status: "active", grace_period_ends_at: null }).eq("account_id", accountId);
+        return;
       }
+      const item = data.items?.[0];
+      const priceExternalId = item?.price?.import_meta?.external_id ?? item?.price?.external_id;
+      if (!priceExternalId || !priceExternalId.includes("lifetime")) return;
+      const planCode = await planCodeFromPrice(db, priceExternalId);
+      await applyEntitlement(db, accountId, {
+        plan_code: planCode,
+        provider: "paddle",
+        customer_id: data.customer?.id ?? null,
+        subscription_id: null,
+        status: "active",
+        billing_interval: "one_time",
+        is_lifetime: true,
+        current_period_end: null,
+        cancel_at_period_end: false,
+        grace_period_ends_at: null,
+      });
+      await queuePurchaseEmail(db, accountId, {
+        plan_code: planCode,
+        interval: "one_time",
+        reference: data.id,
+        email: data.customer?.email ?? null,
+      });
       return;
     }
 
-    case "invoice.payment_succeeded": {
-      const id = accountId ?? (await accountFromCustomer(db, object.customer));
-      if (!id) return;
+    case "transaction.payment_failed": {
+      const accountId = await accountIdFromCustomer(db, data.customer?.id);
+      if (!accountId) return;
       await db
         .from("account_billing")
-        .update({ status: "active", grace_period_ends_at: null })
-        .eq("account_id", id);
+        .update({ status: "past_due", grace_period_ends_at: new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000).toISOString() })
+        .eq("account_id", accountId);
       return;
     }
 
@@ -365,7 +378,13 @@ export async function handleStripeEvent(event: any): Promise<void> {
   }
 }
 
-async function accountFromCustomer(db: any, customerId?: string): Promise<string | null> {
+async function accountIdFromSubscription(db: any, subscriptionId?: string): Promise<string | null> {
+  if (!subscriptionId) return null;
+  const { data } = await db.from("account_billing").select("account_id").eq("subscription_id", subscriptionId).maybeSingle();
+  return data?.account_id ?? null;
+}
+
+async function accountIdFromCustomer(db: any, customerId?: string): Promise<string | null> {
   if (!customerId) return null;
   const { data } = await db.from("account_billing").select("account_id").eq("customer_id", customerId).maybeSingle();
   return data?.account_id ?? null;
@@ -376,26 +395,51 @@ async function currentPlan(db: any, accountId: string): Promise<string> {
   return data?.plan_code ?? "personal_free";
 }
 
+async function planCodeFromPrice(db: any, priceExternalId: string): Promise<string> {
+  // Map price external id back to plan code by matching the stored Paddle price lookup keys.
+  const { data } = await db
+    .from("billing_plans")
+    .select("code")
+    .or(`paddle_price_id_month.eq.${priceExternalId},paddle_price_id_year.eq.${priceExternalId},paddle_price_id_once.eq.${priceExternalId},paddle_price_id_metered.eq.${priceExternalId},paddle_price_id_metered_seat.eq.${priceExternalId}`)
+    .maybeSingle();
+  if (data?.code) return data.code;
+  // Fallback: derive from the price external id.
+  if (priceExternalId.startsWith("business")) {
+    return priceExternalId.includes("lifetime") ? "business_lifetime" : "business";
+  }
+  if (priceExternalId.startsWith("personal_plus")) {
+    return priceExternalId.includes("lifetime") ? "personal_plus_lifetime" : "personal_plus";
+  }
+  if (priceExternalId.startsWith("personal_payg")) return "personal_payg";
+  if (priceExternalId.startsWith("business_payg")) return "business_payg";
+  return "personal_free";
+}
+
+export function currentEnv(): PaddleEnv {
+  return currentPaddleEnv();
+}
+
 /* ------------------------------------------------------------------ */
 /* Metered usage reporting                                             */
 /* ------------------------------------------------------------------ */
 
-export async function reportMeteredUsage(): Promise<{ reported: number }> {
-  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: number }> {
+  if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
+  const targetEnv = env ?? currentEnv();
   const db = await admin();
 
   const { data: rows, error } = await db
     .from("account_billing")
     .select("account_id, customer_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
     .eq("plan.is_metered", true)
-    .not("subscription_id", "is", null);
+    .not("subscription_id", "is", null)
+    .eq("provider", "paddle");
   if (error) throw new Error(error.message);
 
   let reported = 0;
-  const timestamp = Math.floor(Date.now() / 1000);
 
   for (const row of rows ?? []) {
-    if (!row.customer_id) continue;
+    if (!row.subscription_id) continue;
     const [subs, seats] = await Promise.all([
       db.from("subscriptions").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
       db.from("account_members").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
@@ -404,20 +448,28 @@ export async function reportMeteredUsage(): Promise<{ reported: number }> {
     const billableSubs = Math.max(0, (subs.count ?? 0) - METERED_FREE_SUBSCRIPTIONS);
     const billableSeats = Math.max(0, (seats.count ?? 0) - METERED_FREE_SEATS);
 
-    // Stripe meters replaced legacy usage records: report one meter event per billed dimension.
-    const dimensions: Array<[PriceKind, number]> = [["metered", billableSubs]];
-    if ((row.plan?.metered_seat_price_cents ?? 0) > 0) dimensions.push(["metered_seat", billableSeats]);
+    const subscription = await gatewayFetch<{ data: { items: Array<{ price: { import_meta?: { external_id?: string }; external_id?: string }; quantity: number; id?: string }> } }>(
+      targetEnv,
+      `/subscriptions/${row.subscription_id}`,
+    );
 
-    for (const [kind, value] of dimensions) {
-      await stripeRequest("/billing/meter_events", {
-        params: {
-          event_name: meterEventName(row.plan_code, kind),
-          timestamp,
-          payload: { stripe_customer_id: row.customer_id, value: String(value) },
-        },
-        idempotencyKey: `usage_${row.account_id}_${kind}_${new Date().toISOString().slice(0, 10)}`,
+    const updates: Array<{ item_id: string; quantity: number }> = [];
+    for (const item of subscription.data?.items ?? []) {
+      const priceExternalId = item.price?.import_meta?.external_id ?? item.price?.external_id;
+      if (!priceExternalId) continue;
+      if (priceExternalId.includes("subscription")) {
+        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSubs) });
+      } else if (priceExternalId.includes("seat")) {
+        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSeats) });
+      }
+    }
+
+    if (updates.length) {
+      await gatewayFetch(targetEnv, `/subscriptions/${row.subscription_id}`, {
+        method: "PATCH",
+        body: { items: updates },
       });
-      reported += 1;
+      reported += updates.length;
     }
   }
 

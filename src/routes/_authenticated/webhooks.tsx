@@ -7,15 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspace } from "@/lib/workspace-context";
-import { listStripeWebhookEvents } from "@/lib/webhook-log.functions";
+import { listWebhookEvents } from "@/lib/webhook-log.functions";
 
-const WEBHOOK_PATH = "/api/public/webhooks/stripe";
+const WEBHOOK_PATH = "/api/public/payments/webhook";
 
 export const Route = createFileRoute("/_authenticated/webhooks")({
   head: () => ({
     meta: [
       { title: "Webhook verification — SpendZen" },
-      { name: "description", content: "Confirm Stripe webhook deliveries with recent event IDs and signatures." },
+      { name: "description", content: "Confirm Paddle webhook deliveries with recent event IDs and signatures." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -30,10 +30,10 @@ const STATUS_META: Record<string, { label: string; variant: "default" | "seconda
 
 function WebhooksPage() {
   const { currentAccount } = useWorkspace();
-  const listEvents = useServerFn(listStripeWebhookEvents);
+  const listEvents = useServerFn(listWebhookEvents);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["stripe-webhook-events", currentAccount?.id],
+    queryKey: ["payments-webhook-events", currentAccount?.id],
     queryFn: () => listEvents({ data: { account_id: currentAccount!.id } }),
     enabled: !!currentAccount,
     refetchInterval: 15000,
@@ -50,7 +50,7 @@ function WebhooksPage() {
         <div>
           <h1 className="text-2xl font-semibold">Webhook verification</h1>
           <p className="text-sm text-muted-foreground">
-            The most recent Stripe events this app received, with their signature status.
+            The most recent Paddle events this app received, with their signature status.
           </p>
         </div>
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
@@ -63,7 +63,7 @@ function WebhooksPage() {
         <CardContent className="space-y-2">
           <code className="block rounded-md bg-muted px-3 py-2 text-sm break-all">{endpointUrl}</code>
           <p className="text-xs text-muted-foreground">
-            Point your Stripe webhook endpoint here. Every delivery is signature-checked before it is applied.
+            Paddle sends subscription and transaction events here. Every delivery is signature-checked before it is applied.
           </p>
         </CardContent>
       </Card>
@@ -88,12 +88,12 @@ function WebhooksPage() {
               </span>
               <div className="mt-3 font-medium">No events received yet</div>
               <p className="text-sm text-muted-foreground">
-                Send a test event from Stripe to this endpoint and it will appear here within seconds.
+                Send a test event from the Payments dashboard and it will appear here within seconds.
               </p>
             </div>
           ) : (
             <ul className="divide-y">
-              {entries.map((e) => {
+              {entries.map((e: any) => {
                 const meta = STATUS_META[e.status] ?? {
                   label: e.status,
                   variant: "secondary" as const,
@@ -118,8 +118,7 @@ function WebhooksPage() {
                       Event ID: <code>{e.event_id ?? "—"}</code>
                     </div>
                     <div className="text-xs text-muted-foreground break-all">
-                      Signature: <code>{e.signature_preview ?? "missing"}</code>{" "}
-                      {e.signature_valid ? "(verified)" : "(not verified)"}
+                      Signature: <code>{e.signature_preview ?? "—"}</code>
                     </div>
                     {e.error_message && (
                       <div className="text-xs text-destructive break-all">{e.error_message}</div>
