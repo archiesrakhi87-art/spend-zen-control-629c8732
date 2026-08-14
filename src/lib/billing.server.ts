@@ -162,6 +162,12 @@ export async function confirmCheckout(
     grace_period_ends_at: null,
     cancel_at_period_end: false,
   });
+  await queuePurchaseEmail(db, accountId, {
+    plan_code: planCode,
+    interval,
+    reference: session.id,
+    email: session.customer_details?.email ?? session.customer_email ?? null,
+  });
   return { plan_code: planCode };
 }
 
