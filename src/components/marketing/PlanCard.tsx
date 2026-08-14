@@ -85,7 +85,7 @@ export function PlanCard({
   } else {
     priceLabel = formatMoney(yearly ? plan.price_yearly_cents : plan.price_monthly_cents);
     unitLabel = yearly ? "/yr" : "/mo";
-    note = yearly ? "Billed yearly — about 2 months free" : "Billed monthly";
+    note = `${TRIAL_DAYS}-day free trial · ${yearly ? "then billed yearly — about 2 months free" : "then billed monthly"}`;
   }
 
   const interval: CheckoutInterval | "free" | "contact" = plan.is_contact_sales
@@ -108,7 +108,7 @@ export function PlanCard({
         ? "Buy lifetime"
         : plan.is_metered
           ? "Start pay as you go"
-          : "Subscribe";
+          : `Start ${TRIAL_DAYS}-day trial`;
 
   return (
     <Card className={`relative flex flex-col ${highlighted ? "border-accent shadow-lg" : "border-border"}`}>
