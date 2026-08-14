@@ -21,6 +21,35 @@ const AMOUNT_COLUMN: Record<PriceKind, string> = {
 
 export type BillingPlanRow = Record<string, any>;
 
+/** Meter event names per plan/kind — usage is reported against these. */
+export function meterEventName(planCode: string, kind: PriceKind): string {
+  return `${planCode}_${kind}`.replace(/[^a-z0-9_]/gi, "_").toLowerCase();
+}
+
+/**
+ * Stripe API versions from 2025-03-31 require metered prices to be backed by a
+ * billing meter, so look one up by event name and create it on first use.
+ */
+async function ensureMeter(eventName: string, displayName: string): Promise<string> {
+  const existing = await stripeRequest<{ data: Array<{ id: string; event_name: string; status: string }> }>(
+    "/billing/meters?limit=100",
+    { method: "GET" },
+  );
+  const match = existing.data?.find((m) => m.event_name === eventName && m.status !== "inactive");
+  if (match) return match.id;
+
+  const meter = await stripeRequest<{ id: string }>("/billing/meters", {
+    params: {
+      display_name: displayName,
+      event_name: eventName,
+      default_aggregation: { formula: "last" },
+      customer_mapping: { type: "by_id", event_payload_key: "stripe_customer_id" },
+      value_settings: { event_payload_key: "value" },
+    },
+  });
+  return meter.id;
+}
+
 async function ensureProduct(plan: BillingPlanRow, admin: any): Promise<string> {
   const existing = plan["stripe_product_id"] as string | undefined;
   if (existing) return existing;
@@ -57,8 +86,13 @@ export async function ensurePriceId(plan: BillingPlanRow, kind: PriceKind, admin
   if (kind === "month") params["recurring"] = { interval: "month" };
   if (kind === "year") params["recurring"] = { interval: "year" };
   if (kind === "metered" || kind === "metered_seat") {
-    params["recurring"] = { interval: "month", usage_type: "metered", aggregate_usage: "last_during_period" };
-    params["nickname"] = kind === "metered_seat" ? "Seats" : "Subscriptions tracked";
+    const nickname = kind === "metered_seat" ? "Seats" : "Subscriptions tracked";
+    const meter = await ensureMeter(
+      meterEventName(String(plan["code"]), kind),
+      `SpendZen ${plan["name"]} — ${nickname}`,
+    );
+    params["recurring"] = { interval: "month", usage_type: "metered", meter };
+    params["nickname"] = nickname;
   }
 
   const price = await stripeRequest<{ id: string }>("/prices", { params });
