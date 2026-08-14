@@ -1,20 +1,48 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { createCheckoutSession, createPortalSession, getAccountBilling } from "@/lib/billing.functions";
+import {
+  confirmCheckoutSession,
+  createCheckoutSession,
+  createPortalSession,
+  getAccountBilling,
+} from "@/lib/billing.functions";
 import type { CheckoutInterval } from "@/lib/billing-constants";
 
 export function useBilling(accountId: string | null | undefined) {
   const fetchBilling = useServerFn(getAccountBilling);
   const checkout = useServerFn(createCheckoutSession);
   const portal = useServerFn(createPortalSession);
+  const confirm = useServerFn(confirmCheckoutSession);
+  const queryClient = useQueryClient();
+  const confirmedRef = useRef<string | null>(null);
 
   const query = useQuery({
     queryKey: ["billing", accountId],
     queryFn: () => fetchBilling({ data: { account_id: accountId! } }),
     enabled: Boolean(accountId),
   });
+
+  // Reconcile straight from the Checkout Session on return, so the new plan shows
+  // immediately even if the Stripe webhook is delayed.
+  useEffect(() => {
+    if (!accountId || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    if (!sessionId || confirmedRef.current === sessionId) return;
+    confirmedRef.current = sessionId;
+    confirm({ data: { account_id: accountId, session_id: sessionId } })
+      .then((res) => {
+        if (res?.plan_code) toast.success("Your plan is active.");
+        void queryClient.invalidateQueries({ queryKey: ["billing", accountId] });
+        params.delete("session_id");
+        params.delete("checkout");
+        const search = params.toString();
+        window.history.replaceState({}, "", window.location.pathname + (search ? `?${search}` : ""));
+      })
+      .catch((err: Error) => toast.error(err.message));
+  }, [accountId, confirm, queryClient]);
 
   const startCheckout = useMutation({
     mutationFn: async (vars: { plan_code: string; interval: CheckoutInterval }) => {

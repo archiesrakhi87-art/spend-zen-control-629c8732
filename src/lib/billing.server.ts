@@ -1,6 +1,6 @@
 /** Server-only billing orchestration: checkout, portal, entitlement sync, usage reporting. */
 import { stripeRequest, isStripeConfigured, StripeNotConfiguredError } from "./stripe.server";
-import { ensurePriceId, type PriceKind } from "./billing-catalog.server";
+import { ensurePriceId, meterEventName, type PriceKind } from "./billing-catalog.server";
 import {
   FREE_PLAN_BY_AUDIENCE,
   GRACE_STATUSES,
@@ -117,13 +117,49 @@ export async function startCheckout(args: {
       client_reference_id: args.account_id,
       line_items: lineItems,
       allow_promotion_codes: true,
-      success_url: `${args.origin}/settings?checkout=success`,
+      success_url: `${args.origin}/settings?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${args.origin}/pricing?checkout=cancelled`,
       metadata,
       ...(mode === "subscription" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
     },
   });
   return { url: session.url };
+}
+
+/**
+ * Reconciles entitlement straight from a completed Checkout Session.
+ * Runs when the customer lands back on /settings, so the plan is correct even
+ * before (or without) the webhook delivery.
+ */
+export async function confirmCheckout(
+  supabase: any,
+  accountId: string,
+  sessionId: string,
+): Promise<{ plan_code: string | null }> {
+  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+  await requireMembership(supabase, accountId);
+
+  const session = await stripeRequest<any>(`/checkout/sessions/${sessionId}`, { method: "GET" });
+  const sessionAccount = session?.metadata?.account_id ?? session?.client_reference_id;
+  if (sessionAccount !== accountId) throw new Error("Checkout session does not belong to this workspace");
+  if (session.status !== "complete") return { plan_code: null };
+
+  const planCode = session.metadata?.plan_code;
+  const interval = session.metadata?.interval ?? "month";
+  if (!planCode) return { plan_code: null };
+
+  const db = await admin();
+  await applyEntitlement(db, accountId, {
+    plan_code: planCode,
+    customer_id: session.customer,
+    subscription_id: session.subscription ?? null,
+    status: "active",
+    billing_interval: interval,
+    is_lifetime: interval === "one_time",
+    grace_period_ends_at: null,
+    cancel_at_period_end: false,
+  });
+  return { plan_code: planCode };
 }
 
 export async function startPortal(supabase: any, accountId: string, origin: string): Promise<{ url: string }> {
@@ -287,7 +323,7 @@ export async function reportMeteredUsage(): Promise<{ reported: number }> {
 
   const { data: rows, error } = await db
     .from("account_billing")
-    .select("account_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
+    .select("account_id, customer_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
     .eq("plan.is_metered", true)
     .not("subscription_id", "is", null);
   if (error) throw new Error(error.message);
@@ -296,25 +332,27 @@ export async function reportMeteredUsage(): Promise<{ reported: number }> {
   const timestamp = Math.floor(Date.now() / 1000);
 
   for (const row of rows ?? []) {
-    const [subs, seats, items] = await Promise.all([
+    if (!row.customer_id) continue;
+    const [subs, seats] = await Promise.all([
       db.from("subscriptions").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
       db.from("account_members").select("id", { count: "exact", head: true }).eq("account_id", row.account_id),
-      stripeRequest<{ data: Array<{ id: string; price: { metadata?: Record<string, string> } }> }>(
-        "/subscription_items",
-        { method: "GET", params: { subscription: row.subscription_id, limit: 10, "expand[]": "data.price" } },
-      ),
     ]);
 
     const billableSubs = Math.max(0, (subs.count ?? 0) - METERED_FREE_SUBSCRIPTIONS);
     const billableSeats = Math.max(0, (seats.count ?? 0) - METERED_FREE_SEATS);
 
-    for (const item of items.data ?? []) {
-      const kind = item.price?.metadata?.["kind"];
-      const quantity = kind === "metered_seat" ? billableSeats : kind === "metered" ? billableSubs : null;
-      if (quantity === null) continue;
-      await stripeRequest(`/subscription_items/${item.id}/usage_records`, {
-        params: { quantity, timestamp, action: "set" },
-        idempotencyKey: `usage_${item.id}_${new Date().toISOString().slice(0, 10)}`,
+    // Stripe meters replaced legacy usage records: report one meter event per billed dimension.
+    const dimensions: Array<[PriceKind, number]> = [["metered", billableSubs]];
+    if ((row.plan?.metered_seat_price_cents ?? 0) > 0) dimensions.push(["metered_seat", billableSeats]);
+
+    for (const [kind, value] of dimensions) {
+      await stripeRequest("/billing/meter_events", {
+        params: {
+          event_name: meterEventName(row.plan_code, kind),
+          timestamp,
+          payload: { stripe_customer_id: row.customer_id, value: String(value) },
+        },
+        idempotencyKey: `usage_${row.account_id}_${kind}_${new Date().toISOString().slice(0, 10)}`,
       });
       reported += 1;
     }
