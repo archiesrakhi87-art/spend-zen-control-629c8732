@@ -9,21 +9,49 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SpendZen — Subscription Spend Management without Bank Linking" },
+      { title: "SpendZen — Track Subscriptions, No Bank Linking" },
       {
         name: "description",
         content:
           "Track subscriptions for your team or household without ever connecting your bank. Manual entry or optional email scanning — you stay in control.",
       },
-      { property: "og:title", content: "SpendZen — Subscription Spend Management" },
+      { property: "og:title", content: "SpendZen — Track Subscriptions, No Bank Linking" },
       {
         property: "og:description",
         content: "Take control of SaaS, streaming, and household subscriptions — without connecting your bank.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": `${SITE_URL}/#organization`,
+              name: "SpendZen",
+              url: `${SITE_URL}/`,
+            },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE_URL}/#website`,
+              name: "SpendZen",
+              url: `${SITE_URL}/`,
+              publisher: { "@id": `${SITE_URL}/#organization` },
+            },
+          ],
+        }),
       },
     ],
   }),
   component: Landing,
 });
+
 
 function Landing() {
   return (
