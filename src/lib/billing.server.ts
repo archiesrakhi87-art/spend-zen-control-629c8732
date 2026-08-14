@@ -285,8 +285,40 @@ async function queuePurchaseEmail(
   }
 }
 
+/**
+ * Paddle delivers raw JSON in snake_case (`custom_data`); the SDK camel-cases it.
+ * Accept either so the handler works regardless of how the event was parsed.
+ */
 function accountIdFromEvent(data: any): string | undefined {
-  return data?.customData?.account_id ?? undefined;
+  return data?.custom_data?.account_id ?? data?.customData?.account_id ?? undefined;
+}
+
+function externalPriceId(item: any): string | undefined {
+  return (
+    item?.price?.import_meta?.external_id ??
+    item?.price?.importMeta?.externalId ??
+    item?.price?.external_id ??
+    undefined
+  );
+}
+
+function customerIdFromEvent(data: any): string | undefined {
+  return data?.customer_id ?? data?.customerId ?? data?.customer?.id ?? undefined;
+}
+
+function periodEnd(data: any): string | null {
+  return data?.current_billing_period?.ends_at ?? data?.currentBillingPeriod?.endsAt ?? null;
+}
+
+/** Resolves the billing interval from the catalog row rather than guessing from the id. */
+async function intervalFromPrice(db: any, priceExternalId: string): Promise<"month" | "year"> {
+  const { data } = await db
+    .from("billing_plans")
+    .select("code")
+    .eq("paddle_price_id_year", priceExternalId)
+    .limit(1);
+  if (data?.length) return "year";
+  return /year|annual/i.test(priceExternalId) ? "year" : "month";
 }
 
 export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<void> {
@@ -301,9 +333,8 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
         return;
       }
       const item = data.items?.[0];
-      const priceExternalId = item?.price?.import_meta?.external_id ?? item?.price?.external_id;
-      const productExternalId = item?.product?.import_meta?.external_id ?? item?.product?.external_id;
-      if (!priceExternalId || !productExternalId) {
+      const priceExternalId = externalPriceId(item);
+      if (!priceExternalId) {
         console.warn("Skipping subscription: missing external_id", {
           rawPriceId: item?.price?.id,
           rawProductId: item?.product?.id,
@@ -312,16 +343,16 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
       }
 
       const planCode = await planCodeFromPrice(db, priceExternalId);
-      const interval = priceExternalId.includes("_year") ? "year" : "month";
+      const interval = await intervalFromPrice(db, priceExternalId);
       await applyEntitlement(db, accountId, {
         plan_code: planCode,
         provider: "paddle",
-        customer_id: data.customer_id,
+        customer_id: customerIdFromEvent(data) ?? null,
         subscription_id: data.id,
         status: data.status,
         billing_interval: interval,
         is_lifetime: false,
-        current_period_end: data.current_billing_period?.ends_at ?? null,
+        current_period_end: periodEnd(data),
         cancel_at_period_end: false,
         grace_period_ends_at: null,
       });
