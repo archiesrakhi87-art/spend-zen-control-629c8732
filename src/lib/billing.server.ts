@@ -579,20 +579,21 @@ export function currentEnv(): PaddleEnv {
 /* Metered usage reporting                                             */
 /* ------------------------------------------------------------------ */
 
-export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: number }> {
+export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: number; paused: number }> {
   if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
   const targetEnv = env ?? currentEnv();
   const db = await admin();
 
   const { data: rows, error } = await db
     .from("account_billing")
-    .select("account_id, customer_id, subscription_id, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
+    .select("account_id, customer_id, subscription_id, status, plan_code, plan:billing_plans!inner(is_metered, metered_seat_price_cents)")
     .eq("plan.is_metered", true)
     .not("subscription_id", "is", null)
     .eq("provider", "paddle");
   if (error) throw new Error(error.message);
 
   let reported = 0;
+  let paused = 0;
 
   for (const row of rows ?? []) {
     if (!row.subscription_id) continue;
@@ -604,30 +605,49 @@ export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: n
     const billableSubs = Math.max(0, (subs.count ?? 0) - METERED_FREE_SUBSCRIPTIONS);
     const billableSeats = Math.max(0, (seats.count ?? 0) - METERED_FREE_SEATS);
 
-    const subscription = await gatewayFetch<{ data: { items: Array<{ price: { import_meta?: { external_id?: string }; external_id?: string }; quantity: number; id?: string }> } }>(
+    const subscription = await gatewayFetch<{ data: { status?: string; items: Array<{ price: { import_meta?: { external_id?: string }; external_id?: string }; quantity: number; id?: string }> } }>(
       targetEnv,
       `/subscriptions/${row.subscription_id}`,
     );
+
+    // Paddle enforces a minimum quantity of 1, so a workspace under the free
+    // limits is billed nothing by pausing the subscription instead.
+    const nothingBillable = billableSubs === 0 && billableSeats === 0;
+    const providerStatus = subscription.data?.status;
+    if (nothingBillable) {
+      if (providerStatus !== "paused") {
+        await gatewayFetch(targetEnv, `/subscriptions/${row.subscription_id}/pause`, {
+          body: { effective_from: "next_billing_period" },
+        });
+        paused += 1;
+      }
+      continue;
+    }
+    if (providerStatus === "paused") {
+      await gatewayFetch(targetEnv, `/subscriptions/${row.subscription_id}/resume`, {
+        body: { effective_from: "immediately" },
+      });
+    }
 
     const updates: Array<{ item_id: string; quantity: number }> = [];
     for (const item of subscription.data?.items ?? []) {
       const priceExternalId = item.price?.import_meta?.external_id ?? item.price?.external_id;
       if (!priceExternalId) continue;
       if (priceExternalId.includes("subscription")) {
-        updates.push({ item_id: item.id ?? "", quantity: billableSubs });
+        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSubs) });
       } else if (priceExternalId.includes("seat")) {
-        updates.push({ item_id: item.id ?? "", quantity: billableSeats });
+        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSeats) });
       }
     }
 
     if (updates.length) {
       await gatewayFetch(targetEnv, `/subscriptions/${row.subscription_id}`, {
         method: "PATCH",
-        body: { items: updates },
+        body: { items: updates, proration_billing_mode: "prorated_next_billing_period" },
       });
       reported += updates.length;
     }
   }
 
-  return { reported };
+  return { reported, paused };
 }

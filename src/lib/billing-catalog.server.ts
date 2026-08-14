@@ -126,8 +126,9 @@ export async function ensurePriceId(
     body["trial_period"] = TRIAL_PERIOD;
   } else if (kind === "metered" || kind === "metered_seat") {
     body["billing_cycle"] = { interval: "month", frequency: 1 };
-    // Usage can legitimately be zero when a workspace stays under the free limits.
-    body["quantity"] = { minimum: 0, maximum: 100000 };
+    // Paddle requires a minimum quantity of 1; zero-usage months are handled by
+    // pausing the subscription in reportMeteredUsage instead.
+    body["quantity"] = { minimum: 1, maximum: 100000 };
   }
   // "once" prices have no billing_cycle in Paddle
 
