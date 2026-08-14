@@ -482,19 +482,43 @@ async function accountIdFromCustomer(db: any, customerId?: string): Promise<stri
   return data?.account_id ?? null;
 }
 
+/** Paddle webhooks never include the customer email — fetch it when a receipt is queued. */
+async function customerEmail(_db: any, customerId?: string): Promise<string | null> {
+  if (!customerId) return null;
+  try {
+    const result = await gatewayFetch<{ data?: { email?: string } }>(
+      currentEnv(),
+      `/customers/${customerId}`,
+    );
+    return result.data?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function currentPlan(db: any, accountId: string): Promise<string> {
   const { data } = await db.from("accounts").select("plan_code").eq("id", accountId).maybeSingle();
   return data?.plan_code ?? "personal_free";
 }
 
 async function planCodeFromPrice(db: any, priceExternalId: string): Promise<string> {
-  // Map price external id back to plan code by matching the stored Paddle price lookup keys.
+  // Map price external id back to plan code by matching the stored price lookup keys.
+  // Several plans can share an id (e.g. the lifetime price), so prefer the most
+  // specific match instead of failing on multiple rows.
   const { data } = await db
     .from("billing_plans")
-    .select("code")
-    .or(`paddle_price_id_month.eq.${priceExternalId},paddle_price_id_year.eq.${priceExternalId},paddle_price_id_once.eq.${priceExternalId},paddle_price_id_metered.eq.${priceExternalId},paddle_price_id_metered_seat.eq.${priceExternalId}`)
-    .maybeSingle();
-  if (data?.code) return data.code;
+    .select("code, price_once_cents, is_metered")
+    .or(
+      `paddle_price_id_month.eq.${priceExternalId},paddle_price_id_year.eq.${priceExternalId},paddle_price_id_once.eq.${priceExternalId},paddle_price_id_metered.eq.${priceExternalId},paddle_price_id_metered_seat.eq.${priceExternalId}`,
+    );
+  const rows = (data ?? []) as Array<{ code: string; price_once_cents: number }>;
+  if (rows.length === 1) return rows[0].code;
+  if (rows.length > 1) {
+    const lifetime = priceExternalId.includes("lifetime");
+    const match = rows.find((r) => (lifetime ? r.price_once_cents > 0 : r.price_once_cents === 0));
+    if (match) return match.code;
+    return rows[0].code;
+  }
   // Fallback: derive from the price external id.
   if (priceExternalId.startsWith("business")) {
     return priceExternalId.includes("lifetime") ? "business_lifetime" : "business";
