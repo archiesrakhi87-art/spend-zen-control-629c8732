@@ -206,15 +206,7 @@ async function queuePurchaseEmail(
   args: { plan_code: string; interval: string; reference: string; email?: string | null },
 ) {
   try {
-    let to = args.email ?? null;
-    if (!to) {
-      const { data } = await db
-        .from("account_billing")
-        .select("billing_email")
-        .eq("account_id", accountId)
-        .maybeSingle();
-      to = data?.billing_email ?? null;
-    }
+    const to = args.email ?? null;
     if (!to) return;
 
     const { data: existing } = await db
