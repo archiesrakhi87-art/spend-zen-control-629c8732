@@ -5,25 +5,54 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SpendZen — Subscription Spend Management without Bank Linking" },
+      { title: "SpendZen — Track Subscriptions, No Bank Linking" },
       {
         name: "description",
         content:
           "Track subscriptions for your team or household without ever connecting your bank. Manual entry or optional email scanning — you stay in control.",
       },
-      { property: "og:title", content: "SpendZen — Subscription Spend Management" },
+      { property: "og:title", content: "SpendZen — Track Subscriptions, No Bank Linking" },
       {
         property: "og:description",
         content: "Take control of SaaS, streaming, and household subscriptions — without connecting your bank.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": `${SITE_URL}/#organization`,
+              name: "SpendZen",
+              url: `${SITE_URL}/`,
+            },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE_URL}/#website`,
+              name: "SpendZen",
+              url: `${SITE_URL}/`,
+              publisher: { "@id": `${SITE_URL}/#organization` },
+            },
+          ],
+        }),
       },
     ],
   }),
   component: Landing,
 });
+
 
 function Landing() {
   return (
@@ -85,6 +114,7 @@ function TrustStrip() {
   return (
     <section className="border-y border-border/60 bg-muted/30">
       <div className="mx-auto max-w-6xl px-6 py-10 grid gap-6 md:grid-cols-3">
+        <h2 className="sr-only">Why SpendZen is different</h2>
         {items.map(({ icon: Icon, title, desc }) => (
           <div key={title} className="flex gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary shrink-0">
@@ -157,12 +187,16 @@ function Modes() {
   ];
   return (
     <section className="bg-muted/30 border-y border-border/60">
-      <div className="mx-auto max-w-6xl px-6 py-20 grid gap-8 md:grid-cols-2">
+      <div className="mx-auto max-w-6xl px-6 py-20">
+        <h2 className="text-3xl md:text-4xl font-semibold text-center text-foreground mb-12">
+          One engine, two experiences
+        </h2>
+        <div className="grid gap-8 md:grid-cols-2">
         {modes.map((m) => (
           <Card key={m.title}>
             <CardContent className="pt-6">
               <div className="text-sm uppercase tracking-wide text-primary font-medium">{m.title} mode</div>
-              <h3 className="mt-2 text-2xl font-semibold text-foreground">One engine, two experiences</h3>
+              <h3 className="mt-2 text-2xl font-semibold text-foreground">{m.title}</h3>
               <ul className="mt-4 space-y-2 text-sm">
                 {m.bullets.map((b) => (
                   <li key={b} className="flex gap-2">
@@ -173,6 +207,7 @@ function Modes() {
             </CardContent>
           </Card>
         ))}
+        </div>
       </div>
     </section>
   );

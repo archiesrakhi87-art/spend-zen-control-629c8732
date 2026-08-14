@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -9,7 +10,11 @@ export const Route = createFileRoute("/terms")({
       { name: "description", content: "The terms that govern your use of SpendZen." },
       { property: "og:title", content: "SpendZen Terms of Service" },
       { property: "og:description", content: "The terms that govern your use of SpendZen." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: `${SITE_URL}/terms` },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/terms` }],
   }),
   component: Terms,
 });

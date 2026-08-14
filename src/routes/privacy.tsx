@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -9,7 +10,11 @@ export const Route = createFileRoute("/privacy")({
       { name: "description", content: "How SpendZen collects, uses, and protects your subscription data." },
       { property: "og:title", content: "SpendZen Privacy Policy" },
       { property: "og:description", content: "How SpendZen collects, uses, and protects your data." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: `${SITE_URL}/privacy` },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/privacy` }],
   }),
   component: Privacy,
 });

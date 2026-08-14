@@ -132,6 +132,9 @@ function ModeCard({ active, onClick, icon, title, desc }: { active: boolean; onC
   return (
     <button
       onClick={onClick}
+      type="button"
+      aria-pressed={active}
+      aria-label={`Choose ${title} mode — ${desc}`}
       className={`text-left rounded-lg border p-4 transition-colors ${active ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}
     >
       <span className={`grid h-10 w-10 place-items-center rounded-md mb-3 ${active ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>

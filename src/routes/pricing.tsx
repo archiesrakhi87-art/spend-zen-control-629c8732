@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BillingIntervalToggle, PlanCard, type BillingPlan } from "@/components/marketing/PlanCard";
 import { listBillingPlans } from "@/lib/plans.functions";
 import { ENTERPRISE_MAILTO, PENDING_CHECKOUT_KEY, type CheckoutInterval } from "@/lib/billing-constants";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -26,6 +27,29 @@ export const Route = createFileRoute("/pricing")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: `${SITE_URL}/pricing` },
+    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/pricing` }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: "SpendZen",
+          description:
+            "Subscription spend management for households and SMBs — no bank linking required.",
+          url: `${SITE_URL}/pricing`,
+          brand: { "@type": "Brand", name: "SpendZen" },
+          offers: [
+            { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+            { "@type": "Offer", name: "Plus (monthly)", price: "3.59", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+            { "@type": "Offer", name: "Plus (lifetime)", price: "35.00", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+            { "@type": "Offer", name: "Business (monthly)", price: "13.50", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+            { "@type": "Offer", name: "Business (lifetime)", price: "224.00", priceCurrency: "USD", url: `${SITE_URL}/pricing` },
+          ],
+        }),
+      },
     ],
   }),
   component: Pricing,

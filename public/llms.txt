@@ -1,0 +1,15 @@
+# SpendZen
+
+> SpendZen helps teams and households track, control, and optimize recurring subscription spend — without ever linking a bank account.
+
+SpendZen is a dual-mode subscription spend management app. Business workspaces get roles, approval workflows, cost allocation and exports; personal/household workspaces get shared renewal calendars and per-member spend breakdowns. Subscriptions are added manually (email-receipt scanning is optional and coming soon), so no banking credentials are ever required.
+
+## Pages
+
+- [Home](/): What SpendZen does, the no-bank-linking approach, features and FAQ.
+- [Pricing](/pricing): Free, pay-as-you-go, monthly/annual and lifetime plans for households and SMBs.
+
+## Optional
+
+- [Privacy Policy](/privacy): How subscription data is collected, used and protected.
+- [Terms of Service](/terms): Terms covering use of SpendZen.
