@@ -42,7 +42,7 @@ export function BillingSettingsCard() {
             {plan?.subscription_limit ? ` · limit ${plan.subscription_limit}` : ""}
           </p>
         )}
-        {billing.data && !billing.data.stripeReady && (
+        {billing.data && !billing.data.paddleReady && (
           <p className="text-sm text-muted-foreground">
             Checkout is not connected yet. Once payments are enabled, upgrades and invoices appear here.
           </p>
