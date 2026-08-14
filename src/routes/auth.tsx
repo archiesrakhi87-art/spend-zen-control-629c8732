@@ -44,8 +44,15 @@ function AuthPage() {
 
   useEffect(() => {
     // Supabase sends password-reset users back with a recovery token in the URL hash.
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setMode("reset");
+    // OAuth redirects (e.g. Google) also land here with tokens in the URL hash, parsed
+    // asynchronously — SIGNED_IN/INITIAL_SESSION must be handled, not just the initial
+    // getUser() check below, or a freshly-established session goes unnoticed.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("reset");
+      } else if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user && mode !== "reset") {
+        navigate({ to: (search.next as any) || "/dashboard", replace: true });
+      }
     });
     if (mode !== "reset") {
       supabase.auth.getUser().then(({ data }) => {
