@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, AlertTriangle } from "lucide-react";
+import { checkSupabaseEnv } from "@/lib/env-check";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup", "forgot", "reset"]).optional(),
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const navigate = useNavigate();
+  const envStatus = checkSupabaseEnv();
   const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(
     search.mode === "signup" || search.mode === "forgot" || search.mode === "reset"
       ? search.mode
@@ -144,6 +146,12 @@ function AuthPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {!envStatus.ok && (
+              <div className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>{envStatus.reason}</p>
+              </div>
+            )}
             {mode !== "forgot" && mode !== "reset" && (
               <>
                 <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
