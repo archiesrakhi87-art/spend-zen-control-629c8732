@@ -76,11 +76,8 @@ function AuthPage() {
       }
     });
     if (mode !== "reset") {
-      supabase.auth.getUser().then(({ data, error }) => {
-        if (error && !error.message.toLowerCase().includes("session missing")) {
-          console.error("[auth] getUser() error:", error.message, error);
-        }
-        if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session?.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
       });
     }
     return () => sub.subscription.unsubscribe();
