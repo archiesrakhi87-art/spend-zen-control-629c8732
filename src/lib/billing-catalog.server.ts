@@ -1,5 +1,6 @@
 /** Server-only: lazily provisions Paddle products/prices from the billing_plans catalog. */
 import { gatewayFetch, type PaddleEnv } from "./paddle.server";
+import { TRIAL_DAYS } from "./billing-constants";
 
 export type PriceKind = "month" | "year" | "once" | "metered" | "metered_seat";
 
@@ -43,12 +44,27 @@ async function findCatalogPriceId(
 ): Promise<string | null> {
   const lookupKey = CATALOG_LOOKUP_KEYS[planCode]?.[kind];
   if (!lookupKey) return null;
-  const result = await gatewayFetch<{ data?: Array<{ id: string }> }>(
+  const result = await gatewayFetch<{ data?: Array<{ id: string; trial_period?: unknown }> }>(
     env,
     `/prices?external_id=${encodeURIComponent(lookupKey)}`,
   );
-  return result.data?.[0]?.id ?? null;
+  const price = result.data?.[0];
+  if (!price) return null;
+  // Recurring catalog prices predate trials — backfill the trial on first use.
+  if ((kind === "month" || kind === "year") && !price.trial_period) {
+    try {
+      await gatewayFetch(env, `/prices/${price.id}`, {
+        method: "PATCH",
+        body: { trial_period: TRIAL_PERIOD },
+      });
+    } catch (err) {
+      console.error("Could not backfill trial period:", (err as Error).message);
+    }
+  }
+  return price.id;
 }
+
+const TRIAL_PERIOD = { interval: "day", frequency: TRIAL_DAYS } as const;
 
 async function ensureProduct(
   env: PaddleEnv,
@@ -104,11 +120,14 @@ export async function ensurePriceId(
 
   if (kind === "month") {
     body["billing_cycle"] = { interval: "month", frequency: 1 };
+    body["trial_period"] = TRIAL_PERIOD;
   } else if (kind === "year") {
     body["billing_cycle"] = { interval: "year", frequency: 1 };
+    body["trial_period"] = TRIAL_PERIOD;
   } else if (kind === "metered" || kind === "metered_seat") {
     body["billing_cycle"] = { interval: "month", frequency: 1 };
-    body["quantity"] = { minimum: 1, maximum: 100000 };
+    // Usage can legitimately be zero when a workspace stays under the free limits.
+    body["quantity"] = { minimum: 0, maximum: 100000 };
   }
   // "once" prices have no billing_cycle in Paddle
 

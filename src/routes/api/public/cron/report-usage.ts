@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Monthly metered-usage reporter. Call with `x-cron-secret: $CRON_SECRET`. */
+/** Monthly billing maintenance: metered usage + grace-period expiry. Call with `x-cron-secret: $CRON_SECRET`. */
 export const Route = createFileRoute("/api/public/cron/report-usage")({
   server: {
     handlers: {
@@ -11,9 +11,9 @@ export const Route = createFileRoute("/api/public/cron/report-usage")({
           return new Response("Unauthorized", { status: 401 });
         }
         try {
-          const { reportMeteredUsage } = await import("@/lib/billing.server");
-          const result = await reportMeteredUsage();
-          return Response.json(result);
+          const { reportMeteredUsage, expireAllGracePeriods } = await import("@/lib/billing.server");
+          const [usage, grace] = await Promise.all([reportMeteredUsage(), expireAllGracePeriods()]);
+          return Response.json({ ...usage, ...grace });
         } catch (err) {
           console.error("Usage reporting failed:", err);
           return new Response("Usage reporting failed", { status: 500 });
