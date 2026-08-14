@@ -12,4 +12,7 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Pin the server preset for Vercel when building outside the Lovable sandbox.
+  // The Lovable build still uses its own Cloudflare preset; this only affects self-hosted builds.
+  nitro: { preset: "vercel" },
 });
