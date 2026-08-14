@@ -114,6 +114,7 @@ function TrustStrip() {
   return (
     <section className="border-y border-border/60 bg-muted/30">
       <div className="mx-auto max-w-6xl px-6 py-10 grid gap-6 md:grid-cols-3">
+        <h2 className="sr-only">Why SpendZen is different</h2>
         {items.map(({ icon: Icon, title, desc }) => (
           <div key={title} className="flex gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary shrink-0">
