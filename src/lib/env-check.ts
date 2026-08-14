@@ -10,6 +10,9 @@ const PLACEHOLDER_HOST_FRAGMENTS = ["your-project", "your-anon-key", "example.su
 
 export type SupabaseEnvStatus = { ok: true } | { ok: false; reason: string };
 
+const CONNECTION_ERROR =
+  "This deployment's backend URL and publishable key do not match. Set all four backend environment variables from the same project, then redeploy with the build cache disabled.";
+
 export function checkSupabaseEnv(): SupabaseEnvStatus {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -32,4 +35,40 @@ export function checkSupabaseEnv(): SupabaseEnvStatus {
   }
 
   return { ok: true };
+}
+
+/**
+ * Verifies the compiled browser credentials against the public Auth settings
+ * endpoint. This catches a valid-looking URL paired with a key from a different
+ * project, which cannot be detected from the opaque publishable key itself.
+ */
+export async function verifySupabaseEnv(): Promise<SupabaseEnvStatus> {
+  const staticStatus = checkSupabaseEnv();
+  if (!staticStatus.ok) return staticStatus;
+
+  const url = import.meta.env.VITE_SUPABASE_URL as string;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
+  try {
+    const response = await fetch(`${url.replace(/\/$/, "")}/auth/v1/settings`, {
+      headers: { apikey: key },
+    });
+
+    if (response.ok) return { ok: true };
+
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, reason: CONNECTION_ERROR };
+    }
+
+    return {
+      ok: false,
+      reason: `The authentication backend is unavailable (status ${response.status}). Check the deployment environment and try again.`,
+    };
+  } catch {
+    return {
+      ok: false,
+      reason:
+        "The authentication backend could not be reached. Check the deployment's backend URL and network access, then try again.",
+    };
+  }
 }

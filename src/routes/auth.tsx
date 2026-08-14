@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ShieldCheck, AlertTriangle } from "lucide-react";
-import { checkSupabaseEnv } from "@/lib/env-check";
+import { checkSupabaseEnv, verifySupabaseEnv, type SupabaseEnvStatus } from "@/lib/env-check";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup", "forgot", "reset"]).optional(),
@@ -22,6 +22,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in or create your SpendZen workspace." },
       { property: "og:title", content: "Sign in — SpendZen" },
       { property: "og:description", content: "Sign in or create your SpendZen workspace." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -32,7 +34,9 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const navigate = useNavigate();
-  const envStatus = checkSupabaseEnv();
+  const initialEnvStatus = checkSupabaseEnv();
+  const [envStatus, setEnvStatus] = useState<SupabaseEnvStatus>(initialEnvStatus);
+  const [checkingEnv, setCheckingEnv] = useState(initialEnvStatus.ok);
   const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">(
     search.mode === "signup" || search.mode === "forgot" || search.mode === "reset"
       ? search.mode
@@ -43,6 +47,22 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!initialEnvStatus.ok) return;
+
+    let cancelled = false;
+    verifySupabaseEnv().then((status) => {
+      if (cancelled) return;
+      setEnvStatus(status);
+      setCheckingEnv(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialEnvStatus.ok]);
+
+  useEffect(() => {
+    if (!envStatus.ok || checkingEnv) return;
     // Supabase sends password-reset users back with a recovery token in the URL hash.
     // OAuth redirects (e.g. Google) also land here with tokens in the URL hash, parsed
     // asynchronously — SIGNED_IN/INITIAL_SESSION must be handled, not just the initial
@@ -56,16 +76,19 @@ function AuthPage() {
       }
     });
     if (mode !== "reset") {
-      supabase.auth.getUser().then(({ data, error }) => {
-        if (error) console.error("[auth] getUser() error:", error.message, error);
-        if (data.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session?.user) navigate({ to: (search.next as any) || "/dashboard", replace: true });
       });
     }
     return () => sub.subscription.unsubscribe();
-  }, [navigate, search.next, mode]);
+  }, [navigate, search.next, mode, envStatus.ok, checkingEnv]);
 
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault();
+    if (!envStatus.ok || checkingEnv) {
+      toast.error(envStatus.ok ? "Checking deployment configuration…" : envStatus.reason);
+      return;
+    }
     setLoading(true);
     try {
       if (mode === "forgot") {
@@ -112,6 +135,10 @@ function AuthPage() {
   }
 
   async function handleGoogle() {
+    if (!envStatus.ok || checkingEnv) {
+      toast.error(envStatus.ok ? "Checking deployment configuration…" : envStatus.reason);
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -163,8 +190,8 @@ function AuthPage() {
             )}
             {mode !== "forgot" && mode !== "reset" && (
               <>
-                <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
-                  Continue with Google
+                <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading || checkingEnv || !envStatus.ok}>
+                  {checkingEnv ? "Checking connection…" : "Continue with Google"}
                 </Button>
                 <div className="relative text-center text-xs text-muted-foreground">
                   <span className="bg-card px-2 relative z-10">or with email</span>
@@ -185,7 +212,7 @@ function AuthPage() {
                   <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} />
                 </div>
               )}
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={loading || checkingEnv || !envStatus.ok}>
                 {loading
                   ? "Please wait…"
                   : mode === "signup"
