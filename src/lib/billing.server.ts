@@ -1,5 +1,5 @@
 /** Server-only billing orchestration: checkout, portal, entitlement sync, usage reporting. */
-import { gatewayFetch, isPaddleConfigured, PaddleNotConfiguredError, type PaddleEnv } from "./paddle.server";
+import { gatewayFetch, isPaddleConfigured, PaddleNotConfiguredError, currentPaddleEnv, type PaddleEnv } from "./paddle.server";
 import { ensurePriceId, type PriceKind } from "./billing-catalog.server";
 import {
   FREE_PLAN_BY_AUDIENCE,
