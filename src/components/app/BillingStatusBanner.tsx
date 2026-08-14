@@ -1,15 +1,36 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/lib/workspace-context";
 import { useBilling } from "@/hooks/use-billing";
 import { formatDate } from "@/lib/format";
 
-/** Dunning banner: shown while a payment is failing, before any downgrade. */
+/**
+ * Billing banners: dunning while a payment is failing, and a read-only notice
+ * when the workspace sits at (or above) its plan's subscription limit.
+ */
 export function BillingStatusBanner() {
   const { currentAccount } = useWorkspace();
   const billing = useBilling(currentAccount?.id);
 
-  if (!billing.inGracePeriod) return null;
+  const limit = billing.data?.plan?.subscription_limit as number | null | undefined;
+  const used = billing.data?.usage?.subscriptions ?? 0;
+  const atLimit = typeof limit === "number" && used >= limit;
+
+  if (!billing.inGracePeriod) {
+    if (!atLimit) return null;
+    return (
+      <div
+        role="status"
+        className="flex flex-wrap items-center gap-3 border-b border-border bg-muted px-4 py-2 text-sm text-foreground"
+      >
+        <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <span>
+          You're tracking {used} of {limit} subscriptions on {billing.planName}. Everything you've added stays
+          visible and editable — you just can't add new subscriptions until you upgrade.
+        </span>
+      </div>
+    );
+  }
   const endsAt = billing.data?.billing?.grace_period_ends_at;
 
   return (
