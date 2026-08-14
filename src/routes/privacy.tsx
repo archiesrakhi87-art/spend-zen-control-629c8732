@@ -9,7 +9,11 @@ export const Route = createFileRoute("/privacy")({
       { name: "description", content: "How SpendZen collects, uses, and protects your subscription data." },
       { property: "og:title", content: "SpendZen Privacy Policy" },
       { property: "og:description", content: "How SpendZen collects, uses, and protects your data." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: `${SITE_URL}/privacy` },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/privacy` }],
   }),
   component: Privacy,
 });
