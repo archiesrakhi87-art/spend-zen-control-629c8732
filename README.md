@@ -180,3 +180,18 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Deploy to Vercel
+
+The project is configured to build for Vercel via the `vercel` Nitro preset in `vite.config.ts` and `vercel.json`.
+
+1. Push this repo to GitHub/GitLab/Bitbucket.
+2. Import the repo in [Vercel](https://vercel.com).
+3. In the Vercel project settings, add every environment variable from `.env.example`:
+   - `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
+   - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`
+4. Deploy. Vercel will run `bun run build` and use the Nitro Vercel output.
+5. Update your Stripe webhook endpoint to `https://<your-vercel-domain>/api/public/webhooks/stripe` and copy the new signing secret into Vercel's `STRIPE_WEBHOOK_SECRET`.
+
+Note: Lovable Cloud (Supabase) remains the backend, so auth, database, and storage continue to work on Vercel. The Lovable-managed preview at https://spend-zen-control.lovable.app can stay published or be unpublished once the Vercel domain becomes canonical.
