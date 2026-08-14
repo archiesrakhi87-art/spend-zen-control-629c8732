@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth
+Disallow: /onboarding
+Disallow: /invite/
+
+Sitemap: https://spend-zen-control.lovable.app/sitemap.xml
