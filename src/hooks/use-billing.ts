@@ -9,6 +9,7 @@ import {
   getAccountBilling,
 } from "@/lib/billing.functions";
 import type { CheckoutInterval } from "@/lib/billing-constants";
+import { useHasSession } from "@/hooks/use-auth-session";
 
 export function useBilling(accountId: string | null | undefined) {
   const fetchBilling = useServerFn(getAccountBilling);
@@ -18,6 +19,7 @@ export function useBilling(accountId: string | null | undefined) {
   const queryClient = useQueryClient();
   const confirmedRef = useRef<string | null>(null);
   const checkoutWindowRef = useRef<Window | null>(null);
+  const hasSession = useHasSession();
 
   const query = useQuery({
     queryKey: ["billing", accountId],
@@ -25,13 +27,14 @@ export function useBilling(accountId: string | null | undefined) {
       if (!accountId) throw new Error("Choose a workspace before opening billing.");
       return fetchBilling({ data: { account_id: accountId } });
     },
-    enabled: Boolean(accountId),
+    enabled: Boolean(accountId) && hasSession === true,
+    retry: false,
   });
 
   // Reconcile straight from the Checkout Session on return, so the new plan shows
   // immediately even if the Stripe webhook is delayed.
   useEffect(() => {
-    if (!accountId || typeof window === "undefined") return;
+    if (!accountId || hasSession !== true || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get("session_id");
     if (!sessionId || confirmedRef.current === sessionId) return;
@@ -46,7 +49,7 @@ export function useBilling(accountId: string | null | undefined) {
         window.history.replaceState({}, "", window.location.pathname + (search ? `?${search}` : ""));
       })
       .catch((err: Error) => toast.error(err.message));
-  }, [accountId, confirm, queryClient]);
+  }, [accountId, hasSession, confirm, queryClient]);
 
   const startCheckout = useMutation({
     mutationFn: async (vars: { plan_code: string; interval: CheckoutInterval }) => {
