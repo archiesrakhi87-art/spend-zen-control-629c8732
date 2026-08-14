@@ -1,6 +1,6 @@
 /** Server-only billing orchestration: checkout, portal, entitlement sync, usage reporting. */
 import { stripeRequest, isStripeConfigured, StripeNotConfiguredError } from "./stripe.server";
-import { ensurePriceId, type PriceKind } from "./billing-catalog.server";
+import { ensurePriceId, meterEventName, type PriceKind } from "./billing-catalog.server";
 import {
   FREE_PLAN_BY_AUDIENCE,
   GRACE_STATUSES,
@@ -124,6 +124,42 @@ export async function startCheckout(args: {
     },
   });
   return { url: session.url };
+}
+
+/**
+ * Reconciles entitlement straight from a completed Checkout Session.
+ * Runs when the customer lands back on /settings, so the plan is correct even
+ * before (or without) the webhook delivery.
+ */
+export async function confirmCheckout(
+  supabase: any,
+  accountId: string,
+  sessionId: string,
+): Promise<{ plan_code: string | null }> {
+  if (!isStripeConfigured()) throw new StripeNotConfiguredError();
+  await requireMembership(supabase, accountId);
+
+  const session = await stripeRequest<any>(`/checkout/sessions/${sessionId}`, { method: "GET" });
+  const sessionAccount = session?.metadata?.account_id ?? session?.client_reference_id;
+  if (sessionAccount !== accountId) throw new Error("Checkout session does not belong to this workspace");
+  if (session.status !== "complete") return { plan_code: null };
+
+  const planCode = session.metadata?.plan_code;
+  const interval = session.metadata?.interval ?? "month";
+  if (!planCode) return { plan_code: null };
+
+  const db = await admin();
+  await applyEntitlement(db, accountId, {
+    plan_code: planCode,
+    customer_id: session.customer,
+    subscription_id: session.subscription ?? null,
+    status: "active",
+    billing_interval: interval,
+    is_lifetime: interval === "one_time",
+    grace_period_ends_at: null,
+    cancel_at_period_end: false,
+  });
+  return { plan_code: planCode };
 }
 
 export async function startPortal(supabase: any, accountId: string, origin: string): Promise<{ url: string }> {
