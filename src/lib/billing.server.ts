@@ -444,7 +444,7 @@ export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: n
     const billableSubs = Math.max(0, (subs.count ?? 0) - METERED_FREE_SUBSCRIPTIONS);
     const billableSeats = Math.max(0, (seats.count ?? 0) - METERED_FREE_SEATS);
 
-    const subscription = await gatewayFetch<{ data: { items: Array<{ price: { import_meta?: { external_id?: string }; external_id?: string }; quantity: number; id?: string }> } } }>(
+    const subscription = await gatewayFetch<{ data: { items: Array<{ price: { import_meta?: { external_id?: string }; external_id?: string }; quantity: number; id?: string }> } }>(
       targetEnv,
       `/subscriptions/${row.subscription_id}`,
     );
