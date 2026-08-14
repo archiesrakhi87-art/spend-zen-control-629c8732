@@ -7,7 +7,7 @@ export type AuditEntry = {
   action: string;
   entity: string | null;
   entity_id: string | null;
-  metadata: Record<string, unknown>;
+  metadata: Record<string, string | number | boolean | null>;
   created_at: string;
   actor_user_id: string | null;
   actor_name: string | null;
@@ -22,7 +22,7 @@ export async function recordAudit(
     action: string;
     entity?: string | null;
     entity_id?: string | null;
-    metadata?: Record<string, unknown>;
+    metadata?: Record<string, string | number | boolean | null>;
   },
 ): Promise<void> {
   try {
