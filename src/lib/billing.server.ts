@@ -139,10 +139,9 @@ export async function startCheckout(args: {
 }
 
 /**
- * Reconciles entitlement straight from a completed checkout.
- * Paddle does not expose a server-side session id like Stripe, so this is a
- * lightweight no-op that invalidates the billing query. Webhooks carry the
- * authoritative entitlement update.
+ * Reconciles entitlement after the customer returns from checkout. Webhooks are
+ * authoritative, but they can be delayed or dropped, so this pulls the live
+ * subscription for the workspace's customer and applies it directly.
  */
 export async function confirmCheckout(
   supabase: any,
@@ -150,9 +149,50 @@ export async function confirmCheckout(
 ): Promise<{ plan_code: string | null }> {
   if (!isPaddleConfigured()) throw new PaddleNotConfiguredError();
   await requireMembership(supabase, accountId);
-  // The actual entitlement is applied by the webhook. Returning null keeps
-  // the UI from showing a stale success state before the webhook lands.
-  return { plan_code: null };
+  return reconcileFromProvider(accountId);
+}
+
+/** Pulls the current subscription state from the provider and applies entitlement. */
+export async function reconcileFromProvider(accountId: string): Promise<{ plan_code: string | null }> {
+  const db = await admin();
+  const { data: row } = await db
+    .from("account_billing")
+    .select("customer_id, is_lifetime")
+    .eq("account_id", accountId)
+    .maybeSingle();
+  if (!row?.customer_id || row.is_lifetime) return { plan_code: null };
+
+  try {
+    const result = await gatewayFetch<{ data?: any[] }>(
+      currentEnv(),
+      `/subscriptions?customer_id=${encodeURIComponent(row.customer_id)}&status=active,trialing,past_due&per_page=20`,
+    );
+    const sub = (result.data ?? [])
+      .slice()
+      .sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")))[0];
+    if (!sub) return { plan_code: null };
+
+    const priceExternalId = externalPriceId(sub.items?.[0]);
+    if (!priceExternalId) return { plan_code: null };
+
+    const planCode = await planCodeFromPrice(db, priceExternalId);
+    await applyEntitlement(db, accountId, {
+      plan_code: planCode,
+      provider: "paddle",
+      customer_id: row.customer_id,
+      subscription_id: sub.id,
+      status: sub.status,
+      billing_interval: await intervalFromPrice(db, priceExternalId),
+      is_lifetime: false,
+      current_period_end: periodEnd(sub),
+      cancel_at_period_end: (sub.scheduled_change ?? sub.scheduledChange)?.action === "cancel",
+      grace_period_ends_at: null,
+    });
+    return { plan_code: planCode };
+  } catch (err) {
+    console.error("Checkout reconcile failed:", (err as Error).message);
+    return { plan_code: null };
+  }
 }
 
 export async function startPortal(
@@ -574,9 +614,9 @@ export async function reportMeteredUsage(env?: PaddleEnv): Promise<{ reported: n
       const priceExternalId = item.price?.import_meta?.external_id ?? item.price?.external_id;
       if (!priceExternalId) continue;
       if (priceExternalId.includes("subscription")) {
-        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSubs) });
+        updates.push({ item_id: item.id ?? "", quantity: billableSubs });
       } else if (priceExternalId.includes("seat")) {
-        updates.push({ item_id: item.id ?? "", quantity: Math.max(1, billableSeats) });
+        updates.push({ item_id: item.id ?? "", quantity: billableSeats });
       }
     }
 
