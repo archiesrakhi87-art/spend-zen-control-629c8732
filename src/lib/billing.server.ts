@@ -366,7 +366,10 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
     }
 
     case "subscription.updated": {
-      const accountId = await accountIdFromSubscription(db, data.id);
+      const accountId =
+        (await accountIdFromSubscription(db, data.id)) ??
+        accountIdFromEvent(data) ??
+        (await accountIdFromCustomer(db, customerIdFromEvent(data)));
       if (!accountId) return;
 
       if (data.status === "canceled") {
@@ -384,15 +387,18 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
       await applyEntitlement(db, accountId, {
         plan_code: planCode,
         status: data.status,
-        current_period_end: data.current_billing_period?.ends_at ?? null,
-        cancel_at_period_end: data.scheduled_change?.action === "cancel",
+        subscription_id: data.id,
+        current_period_end: periodEnd(data),
+        cancel_at_period_end:
+          (data.scheduled_change ?? data.scheduledChange)?.action === "cancel",
         grace_period_ends_at: grace,
       });
       return;
     }
 
     case "subscription.canceled": {
-      const accountId = await accountIdFromSubscription(db, data.id);
+      const accountId =
+        (await accountIdFromSubscription(db, data.id)) ?? accountIdFromEvent(data);
       if (!accountId) return;
       const { data: row } = await db.from("account_billing").select("is_lifetime").eq("account_id", accountId).maybeSingle();
       if (row?.is_lifetime) return;
@@ -406,21 +412,31 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
     }
 
     case "transaction.completed": {
-      const accountId = accountIdFromEvent(data);
+      // Renewals carry no custom_data, so fall back to the stored customer/subscription.
+      const accountId =
+        accountIdFromEvent(data) ??
+        (await accountIdFromSubscription(db, data.subscription_id ?? data.subscriptionId)) ??
+        (await accountIdFromCustomer(db, customerIdFromEvent(data)));
       if (!accountId) return;
       // One-time (lifetime) purchases do not create a subscription.
-      if (data.origin === "subscription_recurring_charge") {
-        await db.from("account_billing").update({ status: "active", grace_period_ends_at: null }).eq("account_id", accountId);
+      const isRenewal =
+        data.origin === "subscription_recurring_charge" ||
+        Boolean(data.subscription_id ?? data.subscriptionId);
+      if (isRenewal) {
+        await db
+          .from("account_billing")
+          .update({ status: "active", grace_period_ends_at: null })
+          .eq("account_id", accountId);
         return;
       }
       const item = data.items?.[0];
-      const priceExternalId = item?.price?.import_meta?.external_id ?? item?.price?.external_id;
+      const priceExternalId = externalPriceId(item);
       if (!priceExternalId || !priceExternalId.includes("lifetime")) return;
       const planCode = await planCodeFromPrice(db, priceExternalId);
       await applyEntitlement(db, accountId, {
         plan_code: planCode,
         provider: "paddle",
-        customer_id: data.customer?.id ?? null,
+        customer_id: customerIdFromEvent(data) ?? null,
         subscription_id: null,
         status: "active",
         billing_interval: "one_time",
@@ -433,13 +449,14 @@ export async function handlePaddleEvent(event: any, env: PaddleEnv): Promise<voi
         plan_code: planCode,
         interval: "one_time",
         reference: data.id,
-        email: data.customer?.email ?? null,
+        email: data.customer?.email ?? (await customerEmail(db, customerIdFromEvent(data))),
       });
       return;
     }
 
     case "transaction.payment_failed": {
-      const accountId = await accountIdFromCustomer(db, data.customer?.id);
+      const accountId =
+        accountIdFromEvent(data) ?? (await accountIdFromCustomer(db, customerIdFromEvent(data)));
       if (!accountId) return;
       await db
         .from("account_billing")
