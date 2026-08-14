@@ -192,6 +192,48 @@ async function freePlanFor(db: any, accountId: string) {
   return FREE_PLAN_BY_AUDIENCE[data?.account_type ?? "personal"] ?? "personal_free";
 }
 
+/**
+ * Drops a workspace to its Free plan once the payment-failure grace period has
+ * elapsed. Runs on every billing read and from the scheduled reconcile job.
+ */
+export async function expireGraceIfDue(accountId: string): Promise<boolean> {
+  const db = await admin();
+  const { data: row } = await db
+    .from("account_billing")
+    .select("status, grace_period_ends_at, is_lifetime")
+    .eq("account_id", accountId)
+    .maybeSingle();
+  if (!row || row.is_lifetime) return false;
+  if (!(GRACE_STATUSES as readonly string[]).includes(row.status)) return false;
+  if (!row.grace_period_ends_at || new Date(row.grace_period_ends_at).getTime() > Date.now()) return false;
+
+  await applyEntitlement(db, accountId, {
+    plan_code: await freePlanFor(db, accountId),
+    status: "canceled",
+    grace_period_ends_at: null,
+    current_period_end: null,
+    cancel_at_period_end: false,
+  });
+  return true;
+}
+
+/** Batch variant used by the scheduled job. */
+export async function expireAllGracePeriods(): Promise<{ downgraded: number }> {
+  const db = await admin();
+  const { data: rows } = await db
+    .from("account_billing")
+    .select("account_id")
+    .in("status", GRACE_STATUSES as unknown as string[])
+    .not("grace_period_ends_at", "is", null)
+    .lt("grace_period_ends_at", new Date().toISOString());
+
+  let downgraded = 0;
+  for (const row of rows ?? []) {
+    if (await expireGraceIfDue(row.account_id)) downgraded += 1;
+  }
+  return { downgraded };
+}
+
 async function applyEntitlement(
   db: any,
   accountId: string,
