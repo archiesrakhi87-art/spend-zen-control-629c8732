@@ -10,6 +10,9 @@ import {
 
 const GRACE_PERIOD_DAYS = 7;
 
+/** Templates used by the outbound email queue. */
+export const EMAIL_TEMPLATES = { purchaseReceipt: "purchase_receipt" } as const;
+
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as any;
@@ -192,6 +195,62 @@ async function applyEntitlement(
   await db.from("accounts").update({ plan_code: patch.plan_code }).eq("id", accountId);
 }
 
+/**
+ * Queues the receipt / welcome email for a completed purchase. Delivery is
+ * handled by the email worker once a sending domain is configured; queueing
+ * here keeps the webhook fast and idempotent-ish per subscription/session.
+ */
+async function queuePurchaseEmail(
+  db: any,
+  accountId: string,
+  args: { plan_code: string; interval: string; reference: string; email?: string | null },
+) {
+  try {
+    let to = args.email ?? null;
+    if (!to) {
+      const { data } = await db
+        .from("account_billing")
+        .select("billing_email")
+        .eq("account_id", accountId)
+        .maybeSingle();
+      to = data?.billing_email ?? null;
+    }
+    if (!to) return;
+
+    const { data: existing } = await db
+      .from("outbound_emails")
+      .select("id")
+      .eq("account_id", accountId)
+      .eq("template", EMAIL_TEMPLATES.purchaseReceipt)
+      .contains("payload", { reference: args.reference })
+      .maybeSingle();
+    if (existing) return;
+
+    const { data: plan } = await db
+      .from("billing_plans")
+      .select("name")
+      .eq("code", args.plan_code)
+      .maybeSingle();
+    const planName = plan?.name ?? args.plan_code;
+
+    await db.from("outbound_emails").insert({
+      account_id: accountId,
+      to_email: to,
+      template: EMAIL_TEMPLATES.purchaseReceipt,
+      subject: `Your SpendZen ${planName} plan is active`,
+      payload: {
+        reference: args.reference,
+        plan_code: args.plan_code,
+        plan_name: planName,
+        interval: args.interval,
+      },
+    });
+  } catch (err) {
+    // Never fail a webhook because of the email queue.
+    console.error("Could not queue purchase email:", (err as Error).message);
+  }
+}
+
 export async function handleStripeEvent(event: any): Promise<void> {
   const db = await admin();
   const object = event?.data?.object ?? {};
@@ -213,6 +272,12 @@ export async function handleStripeEvent(event: any): Promise<void> {
         is_lifetime: interval === "one_time",
         grace_period_ends_at: null,
         cancel_at_period_end: false,
+      });
+      await queuePurchaseEmail(db, accountId, {
+        plan_code: planCode,
+        interval,
+        reference: object.id,
+        email: object.customer_details?.email ?? object.customer_email ?? null,
       });
       return;
     }
