@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Receipt, LineChart, Settings, LogOut, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Receipt, LineChart, Settings, LogOut, ShieldCheck, Webhook } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -20,6 +20,7 @@ const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Subscriptions", url: "/subscriptions", icon: Receipt },
   { title: "Insights", url: "/insights", icon: LineChart },
+  { title: "Webhooks", url: "/webhooks", icon: Webhook },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
