@@ -6,9 +6,8 @@ import {
   GRACE_STATUSES,
   METERED_FREE_SEATS,
   METERED_FREE_SUBSCRIPTIONS,
+  GRACE_PERIOD_DAYS,
 } from "./billing-constants";
-
-const GRACE_PERIOD_DAYS = 7;
 
 /** Templates used by the outbound email queue. */
 export const EMAIL_TEMPLATES = { purchaseReceipt: "purchase_receipt" } as const;
@@ -27,6 +26,9 @@ export type BillingSnapshot = {
 };
 
 export async function getBillingSnapshot(supabase: any, accountId: string): Promise<BillingSnapshot> {
+  // Lazily close out expired grace periods so an unpaid workspace never keeps paid limits.
+  await expireGraceIfDue(accountId);
+
   const { data: account, error } = await supabase
     .from("accounts")
     .select("id, plan_code, account_type")
