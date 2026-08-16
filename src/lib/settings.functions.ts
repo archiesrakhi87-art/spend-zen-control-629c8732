@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recordAudit } from "./audit.server";
+import { AUDIT_ACTIONS } from "./audit-actions";
 
 const accountIdSchema = z.object({ account_id: z.string().uuid() });
 
@@ -48,6 +50,14 @@ export const upsertNotificationPref = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
+    await recordAudit(context.supabase, {
+      account_id: data.account_id,
+      actor_user_id: context.userId,
+      action: AUDIT_ACTIONS.notificationPrefChanged,
+      entity: "notification_pref",
+      entity_id: row.id,
+      metadata: { channel: data.channel, threshold_type: data.threshold_type, value: data.threshold_value, enabled: data.enabled },
+    });
     return row;
   });
 
@@ -81,6 +91,13 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
+    await recordAudit(context.supabase, {
+      account_id: data.account_id,
+      actor_user_id: context.userId,
+      action: AUDIT_ACTIONS.workspaceDeletionRequested,
+      entity: "account",
+      entity_id: data.account_id,
+    });
     return row;
   });
 
@@ -95,5 +112,12 @@ export const cancelAccountDeletion = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw new Error(error.message);
+    await recordAudit(context.supabase, {
+      account_id: data.account_id,
+      actor_user_id: context.userId,
+      action: AUDIT_ACTIONS.workspaceDeletionCancelled,
+      entity: "account",
+      entity_id: data.account_id,
+    });
     return row;
   });
