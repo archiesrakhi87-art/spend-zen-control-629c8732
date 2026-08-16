@@ -101,7 +101,7 @@ export function SubscriptionDialog({
       });
     },
     onSuccess: () => {
-      toast.success(editing ? "Subscription updated" : "Subscription added");
+      toast.success(editing?.id ? "Subscription updated" : "Subscription added");
       qc.invalidateQueries({ queryKey: ["subscriptions", accountId] });
       onOpenChange(false);
     },
@@ -114,7 +114,7 @@ export function SubscriptionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit subscription" : "Add subscription"}</DialogTitle>
+          <DialogTitle>{editing?.id ? "Edit subscription" : "Add subscription"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="grid gap-1">
@@ -170,7 +170,7 @@ export function SubscriptionDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
-            {mut.isPending ? "Saving…" : editing ? "Save changes" : "Add subscription"}
+            {mut.isPending ? "Saving…" : editing?.id ? "Save changes" : "Add subscription"}
           </Button>
         </DialogFooter>
       </DialogContent>
