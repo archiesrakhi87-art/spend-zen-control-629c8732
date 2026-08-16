@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspace } from "@/lib/workspace-context";
 import { listAuditLog } from "@/lib/audit.functions";
+import { AUDIT_ACTION_LABELS, auditActionCategory } from "@/lib/audit-actions";
 
 export const Route = createFileRoute("/_authenticated/audit")({
   head: () => ({
@@ -20,14 +21,6 @@ export const Route = createFileRoute("/_authenticated/audit")({
   }),
   component: AuditPage,
 });
-
-const ACTION_LABELS: Record<string, string> = {
-  "member.invited": "Invitation sent",
-  "member.invite_revoked": "Invitation revoked",
-  "member.joined": "Member joined",
-  "member.role_changed": "Role changed",
-  "member.removed": "Member removed",
-};
 
 function AuditPage() {
   const { currentAccount } = useWorkspace();
@@ -89,7 +82,8 @@ function AuditPage() {
               {entries.map((e) => (
                 <li key={e.id} className="py-3 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{ACTION_LABELS[e.action] ?? e.action}</Badge>
+                    <Badge variant="outline">{auditActionCategory(e.action)}</Badge>
+                    <Badge variant="secondary">{AUDIT_ACTION_LABELS[e.action] ?? e.action}</Badge>
                     <span className="text-sm">{e.actor_name ?? "Someone"}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
                       {new Date(e.created_at).toLocaleString()}
