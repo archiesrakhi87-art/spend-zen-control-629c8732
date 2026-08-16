@@ -9,6 +9,7 @@ import { listMyAccounts } from "@/lib/accounts.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BillingStatusBanner } from "@/components/app/BillingStatusBanner";
 import { PendingCheckout } from "@/components/app/PendingCheckout";
+import { NotificationBell } from "@/components/app/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 
@@ -85,8 +86,11 @@ function AuthedLayout() {
         <div className="min-h-screen flex w-full">
           <AppSidebar />
           <div className="flex-1 flex flex-col min-w-0">
-            <header className="h-12 flex items-center border-b bg-background sticky top-0 z-20">
+            <header className="h-12 flex items-center justify-between border-b bg-background sticky top-0 z-20">
               <SidebarTrigger className="ml-2" />
+              <div className="mr-2">
+                <NotificationBell />
+              </div>
             </header>
             <BillingStatusBanner />
             <main className="flex-1 bg-muted/20">
