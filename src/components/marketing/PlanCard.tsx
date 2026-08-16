@@ -111,32 +111,49 @@ export function PlanCard({
           : `Start ${TRIAL_DAYS}-day trial`;
 
   return (
-    <Card className={`relative flex flex-col ${highlighted ? "border-accent shadow-lg" : "border-border"}`}>
+    <Card
+      className={`relative flex flex-col border-4 border-ink shadow-hard-lg transition-transform duration-300 hover:rotate-0 ${
+        highlighted ? "bg-brand-orange text-on-brand md:-rotate-2 md:scale-105" : "bg-card md:rotate-1"
+      }`}
+    >
       {highlighted && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-accent text-accent-foreground">
+        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-2 border-ink bg-brand-violet text-on-brand uppercase tracking-widest">
           Most popular
         </Badge>
       )}
       <CardHeader className="pt-6">
-        <div className="text-sm font-medium text-foreground">{plan.name}</div>
-        {plan.tagline && <div className="text-sm text-muted-foreground">{plan.tagline}</div>}
-        <div className="mt-3 flex items-baseline gap-1">
-          <span className="text-3xl font-semibold text-foreground">{priceLabel}</span>
-          {unitLabel && <span className="text-sm text-muted-foreground">{unitLabel}</span>}
+        <div className={`font-display text-lg font-bold uppercase ${highlighted ? "" : "text-foreground"}`}>
+          {plan.name}
         </div>
-        <div className="mt-1 text-xs text-muted-foreground min-h-8">{note}</div>
+        {plan.tagline && (
+          <div className={`text-sm ${highlighted ? "opacity-90" : "text-muted-foreground"}`}>{plan.tagline}</div>
+        )}
+        <div className="mt-3 flex items-baseline gap-1">
+          <span className={`font-display text-4xl font-bold ${highlighted ? "" : "text-foreground"}`}>
+            {priceLabel}
+          </span>
+          {unitLabel && (
+            <span className={`text-sm ${highlighted ? "opacity-90" : "text-muted-foreground"}`}>{unitLabel}</span>
+          )}
+        </div>
+        <div className={`mt-1 text-xs min-h-8 ${highlighted ? "opacity-90" : "text-muted-foreground"}`}>{note}</div>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col justify-between gap-4">
         <ul className="space-y-2 text-sm">
           {plan.features.map((f) => (
             <li key={f} className="flex gap-2">
-              <Check className="h-4 w-4 text-accent flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <Check
+                className={`h-4 w-4 shrink-0 mt-0.5 ${highlighted ? "" : "text-brand-pink"}`}
+                aria-hidden="true"
+              />
               <span>{f}</span>
             </li>
           ))}
         </ul>
         <Button
-          className="w-full"
+          className={`w-full press border-2 border-ink shadow-hard-sm ${
+            highlighted ? "bg-ink text-background hover:bg-ink" : ""
+          }`}
           variant={highlighted ? "default" : "outline"}
           disabled={isCurrent || busy}
           onClick={() => onSelect(plan, interval)}
@@ -164,14 +181,14 @@ export function BillingIntervalToggle({
         aria-checked={yearly}
         aria-label="Bill annually"
         onClick={() => onChange(!yearly)}
-        className={`relative h-6 w-11 rounded-full transition-colors ${yearly ? "bg-accent" : "bg-muted"}`}
+        className={`relative h-6 w-11 rounded-full border-2 border-ink transition-colors ${yearly ? "bg-brand-pink" : "bg-muted"}`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-card shadow transition-all ${yearly ? "left-[22px]" : "left-0.5"}`}
+          className={`absolute top-0 h-5 w-5 rounded-full border-2 border-ink bg-card transition-all ${yearly ? "left-[22px]" : "left-0"}`}
         />
       </button>
       <span className={yearly ? "text-foreground" : "text-muted-foreground"}>Yearly</span>
-      <Badge variant="secondary">Save ~2 months</Badge>
+      <Badge variant="secondary" className="border-2 border-ink">Save ~2 months</Badge>
     </div>
   );
 }
