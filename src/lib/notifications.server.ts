@@ -12,6 +12,7 @@ import {
 } from "./notifications";
 import { formatMoney } from "./format";
 import { resolveEmails } from "./members.server";
+import { sendNotificationEmail } from "./email-notifications.server";
 
 const RENEWAL_HORIZON_DAYS = 30;
 
@@ -68,23 +69,6 @@ function prefLookup(prefs: PrefRow[]) {
       return row ? row.enabled : true;
     },
   };
-}
-
-/** Sends an email for a notification, silently skipping when email templates are not set up yet. */
-async function sendNotificationEmail(to: string, notification: { id: string; type: NotificationType; title: string; body: string }) {
-  try {
-    const mod: any = await import("@/lib/email-templates/send-email").catch(() => null);
-    if (!mod?.sendTemplateEmail) return { sent: false, reason: "email_not_configured" as const };
-    const template =
-      notification.type === NOTIFICATION_TYPES.renewalReminder ? "renewal-reminder" : "price-increase";
-    return await mod.sendTemplateEmail(template, to, {
-      templateData: { title: notification.title, body: notification.body },
-      idempotencyKey: `${template}-${notification.id}`,
-    });
-  } catch (err) {
-    console.error("Notification email failed:", err);
-    return { sent: false, reason: "error" as const };
-  }
 }
 
 /**
