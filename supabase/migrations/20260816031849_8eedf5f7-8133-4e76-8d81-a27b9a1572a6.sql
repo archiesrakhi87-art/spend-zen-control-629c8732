@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.record_subscription_price_change() FROM PUBLIC, anon, authenticated;
