@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
+import { NOTIFICATION_CHANNELS, THRESHOLD_TYPES } from "@/lib/notifications";
 import { BillingSettingsCard } from "@/components/app/BillingSettingsCard";
 import { ImportReceiptDialog } from "@/components/app/ImportReceiptDialog";
 import { SubscriptionDialog } from "@/components/app/SubscriptionDialog";
@@ -58,6 +59,8 @@ function Settings() {
   const [priceIncPct, setPriceIncPct] = useState(10);
   const [renewalOn, setRenewalOn] = useState(true);
   const [priceOn, setPriceOn] = useState(true);
+  const [renewalEmail, setRenewalEmail] = useState(true);
+  const [priceEmail, setPriceEmail] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [reviewDraft, setReviewDraft] = useState<any>(null);
   const fetchSubs = useServerFn(listSubscriptions);
@@ -77,10 +80,16 @@ function Settings() {
     queryKey: ["prefs", currentAccount?.id],
     queryFn: async () => {
       const p = await getPrefs({ data: { account_id: currentAccount!.id } });
-      const r = p.find((x: any) => x.threshold_type === "renewal_days_before");
-      const inc = p.find((x: any) => x.threshold_type === "price_increase_pct");
-      if (r) { setRenewalDays(r.threshold_value); setRenewalOn(r.enabled); }
-      if (inc) { setPriceIncPct(inc.threshold_value); setPriceOn(inc.enabled); }
+      const byChannel = (type: string, channel: string) =>
+        p.find((x: any) => x.threshold_type === type && x.channel === channel);
+      const r = byChannel(THRESHOLD_TYPES.renewalDaysBefore, NOTIFICATION_CHANNELS.inApp);
+      const inc = byChannel(THRESHOLD_TYPES.priceIncreasePct, NOTIFICATION_CHANNELS.inApp);
+      const rMail = byChannel(THRESHOLD_TYPES.renewalDaysBefore, NOTIFICATION_CHANNELS.email);
+      const incMail = byChannel(THRESHOLD_TYPES.priceIncreasePct, NOTIFICATION_CHANNELS.email);
+      if (r) { setRenewalDays(Number(r.threshold_value)); setRenewalOn(r.enabled); }
+      if (inc) { setPriceIncPct(Number(inc.threshold_value)); setPriceOn(inc.enabled); }
+      if (rMail) { setRenewalDays(Number(rMail.threshold_value)); setRenewalEmail(rMail.enabled); }
+      if (incMail) { setPriceIncPct(Number(incMail.threshold_value)); setPriceEmail(incMail.enabled); }
       return p;
     },
     enabled: !!currentAccount,
@@ -88,11 +97,19 @@ function Settings() {
   void prefs;
 
   async function saveRenewal() {
-    await upsertPref({ data: { account_id: currentAccount!.id, channel: "email", threshold_type: "renewal_days_before", threshold_value: renewalDays, enabled: renewalOn } });
+    const base = { account_id: currentAccount!.id, threshold_type: THRESHOLD_TYPES.renewalDaysBefore, threshold_value: renewalDays } as const;
+    await Promise.all([
+      upsertPref({ data: { ...base, channel: NOTIFICATION_CHANNELS.inApp, enabled: renewalOn } }),
+      upsertPref({ data: { ...base, channel: NOTIFICATION_CHANNELS.email, enabled: renewalEmail } }),
+    ]);
     toast.success("Renewal alerts saved");
   }
   async function savePrice() {
-    await upsertPref({ data: { account_id: currentAccount!.id, channel: "email", threshold_type: "price_increase_pct", threshold_value: priceIncPct, enabled: priceOn } });
+    const base = { account_id: currentAccount!.id, threshold_type: THRESHOLD_TYPES.priceIncreasePct, threshold_value: priceIncPct } as const;
+    await Promise.all([
+      upsertPref({ data: { ...base, channel: NOTIFICATION_CHANNELS.inApp, enabled: priceOn } }),
+      upsertPref({ data: { ...base, channel: NOTIFICATION_CHANNELS.email, enabled: priceEmail } }),
+    ]);
     toast.success("Price alerts saved");
   }
 
@@ -166,28 +183,38 @@ function Settings() {
       <Card>
         <CardHeader><CardTitle>Notifications</CardTitle></CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end gap-4">
-            <div className="flex-1 space-y-1">
+          <div className="space-y-3">
+            <div className="space-y-1">
               <Label htmlFor="rdays">Renewal reminder (days before)</Label>
               <Input id="rdays" type="number" min={1} max={30} value={renewalDays} onChange={(e) => setRenewalDays(parseInt(e.target.value || "0"))} />
             </div>
-            <div className="flex items-center gap-3">
-              <Switch checked={renewalOn} onCheckedChange={setRenewalOn} />
+            <div className="flex flex-wrap items-center gap-6">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={renewalOn} onCheckedChange={setRenewalOn} /> In-app
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={renewalEmail} onCheckedChange={setRenewalEmail} /> Email
+              </label>
               <Button onClick={saveRenewal}>Save</Button>
             </div>
           </div>
-          <div className="flex flex-col md:flex-row md:items-end gap-4">
-            <div className="flex-1 space-y-1">
+          <div className="space-y-3 pt-4 border-t">
+            <div className="space-y-1">
               <Label htmlFor="pct">Alert if price increases more than (%)</Label>
               <Input id="pct" type="number" min={1} max={100} value={priceIncPct} onChange={(e) => setPriceIncPct(parseInt(e.target.value || "0"))} />
             </div>
-            <div className="flex items-center gap-3">
-              <Switch checked={priceOn} onCheckedChange={setPriceOn} />
+            <div className="flex flex-wrap items-center gap-6">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={priceOn} onCheckedChange={setPriceOn} /> In-app
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={priceEmail} onCheckedChange={setPriceEmail} /> Email
+              </label>
               <Button onClick={savePrice}>Save</Button>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Email delivery hooks up once you connect a transactional email provider. Preferences save now.
+            In-app alerts appear in the bell menu right away. Email alerts start sending once your sender domain is verified.
           </p>
         </CardContent>
       </Card>
