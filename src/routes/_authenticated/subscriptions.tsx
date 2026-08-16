@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Search, Pencil, Trash2, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Receipt, CheckCircle2, AlertCircle, MailPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,8 @@ import {
 import { useWorkspace } from "@/lib/workspace-context";
 import { listSubscriptions, deleteSubscription, markSubscriptionUsed } from "@/lib/subscriptions.functions";
 import { SubscriptionDialog } from "@/components/app/SubscriptionDialog";
+import { ImportReceiptDialog } from "@/components/app/ImportReceiptDialog";
+import { findVendorMatch, toSubscriptionDraft, type ParsedReceipt } from "@/lib/receipt-parsing";
 import { SUBSCRIPTION_CATEGORIES } from "@/lib/categories";
 import { formatMoney, formatDate, monthlyEquivalent } from "@/lib/format";
 import { DEFAULT_UNUSED_DAYS } from "@/lib/settings.functions";
@@ -61,6 +63,7 @@ function Subscriptions() {
   const [category, setCategory] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [confirmDel, setConfirmDel] = useState<any>(null);
 
@@ -98,6 +101,12 @@ function Subscriptions() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  function handleParsed(parsed: ParsedReceipt) {
+    const match = findVendorMatch((subs ?? []) as any[], parsed.vendor);
+    setEditing(toSubscriptionDraft(parsed, match as any));
+    setDialogOpen(true);
+  }
+
   if (!currentAccount) return null;
 
   return (
@@ -107,9 +116,14 @@ function Subscriptions() {
           <h1 className="text-2xl font-semibold">Subscriptions</h1>
           <p className="text-sm text-muted-foreground">{(subs ?? []).length} total</p>
         </div>
-        <Button onClick={() => { setEditing(null); setDialogOpen(true); }}>
-          <Plus className="h-4 w-4" /> Add subscription
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <MailPlus className="h-4 w-4" /> Import from email
+          </Button>
+          <Button onClick={() => { setEditing(null); setDialogOpen(true); }}>
+            <Plus className="h-4 w-4" /> Add subscription
+          </Button>
+        </div>
       </div>
 
       <Card className="p-4 flex flex-col md:flex-row gap-3">
@@ -209,6 +223,13 @@ function Subscriptions() {
         onOpenChange={setDialogOpen}
         accountId={currentAccount.id}
         editing={editing}
+      />
+
+      <ImportReceiptDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        accountId={currentAccount.id}
+        onParsed={handleParsed}
       />
 
       <AlertDialog open={!!confirmDel} onOpenChange={(o) => !o && setConfirmDel(null)}>
