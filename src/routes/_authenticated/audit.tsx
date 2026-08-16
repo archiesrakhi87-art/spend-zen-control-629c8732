@@ -7,8 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useWorkspace } from "@/lib/workspace-context";
 import { listAuditLog } from "@/lib/audit.functions";
+import { AUDIT_ACTION_LABELS, AUDIT_CATEGORIES, auditActionCategory } from "@/lib/audit-actions";
 
 export const Route = createFileRoute("/_authenticated/audit")({
   head: () => ({
@@ -21,18 +23,11 @@ export const Route = createFileRoute("/_authenticated/audit")({
   component: AuditPage,
 });
 
-const ACTION_LABELS: Record<string, string> = {
-  "member.invited": "Invitation sent",
-  "member.invite_revoked": "Invitation revoked",
-  "member.joined": "Member joined",
-  "member.role_changed": "Role changed",
-  "member.removed": "Member removed",
-};
-
 function AuditPage() {
   const { currentAccount } = useWorkspace();
   const load = useServerFn(listAuditLog);
   const [filter, setFilter] = useState("");
+  const [category, setCategory] = useState<string>("all");
 
   const { data, isLoading } = useQuery({
     queryKey: ["audit", currentAccount?.id],
@@ -41,7 +36,8 @@ function AuditPage() {
   });
 
   const entries = useMemo(() => {
-    const all = data?.entries ?? [];
+    const prefix = AUDIT_CATEGORIES.find((c) => c.value === category)?.prefix ?? "";
+    const all = (data?.entries ?? []).filter((e) => (prefix ? e.action.startsWith(prefix) : true));
     const q = filter.trim().toLowerCase();
     if (!q) return all;
     return all.filter(
@@ -50,7 +46,7 @@ function AuditPage() {
         (e.actor_name ?? "").toLowerCase().includes(q) ||
         JSON.stringify(e.metadata).toLowerCase().includes(q),
     );
-  }, [data, filter]);
+  }, [data, filter, category]);
 
   if (!currentAccount) return null;
 
@@ -66,7 +62,25 @@ function AuditPage() {
       <Card>
         <CardHeader className="gap-3">
           <CardTitle>Activity</CardTitle>
-          <Input placeholder="Filter by action, person or detail" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              placeholder="Filter by action, person or detail"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="sm:w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {AUDIT_CATEGORIES.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -89,7 +103,8 @@ function AuditPage() {
               {entries.map((e) => (
                 <li key={e.id} className="py-3 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{ACTION_LABELS[e.action] ?? e.action}</Badge>
+                    <Badge variant="outline">{auditActionCategory(e.action)}</Badge>
+                    <Badge variant="secondary">{AUDIT_ACTION_LABELS[e.action] ?? e.action}</Badge>
                     <span className="text-sm">{e.actor_name ?? "Someone"}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
                       {new Date(e.created_at).toLocaleString()}

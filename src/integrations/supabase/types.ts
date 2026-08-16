@@ -174,6 +174,7 @@ export type Database = {
       accounts: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
+          approval_threshold_cents: number
           created_at: string
           created_by: string
           deletion_requested_at: string | null
@@ -184,6 +185,7 @@ export type Database = {
         }
         Insert: {
           account_type: Database["public"]["Enums"]["account_type"]
+          approval_threshold_cents?: number
           created_at?: string
           created_by: string
           deletion_requested_at?: string | null
@@ -194,6 +196,7 @@ export type Database = {
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
+          approval_threshold_cents?: number
           created_at?: string
           created_by?: string
           deletion_requested_at?: string | null
@@ -209,6 +212,81 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "billing_plans"
             referencedColumns: ["code"]
+          },
+        ]
+      }
+      approval_requests: {
+        Row: {
+          account_id: string
+          billing_cycle: Database["public"]["Enums"]["billing_cycle"]
+          category: string
+          cost_cents: number
+          created_at: string
+          currency: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          next_renewal_date: string | null
+          notes: string | null
+          requested_by: string
+          status: string
+          subscription_id: string | null
+          updated_at: string
+          vendor: string
+        }
+        Insert: {
+          account_id: string
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
+          category: string
+          cost_cents?: number
+          created_at?: string
+          currency?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          next_renewal_date?: string | null
+          notes?: string | null
+          requested_by: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          vendor: string
+        }
+        Update: {
+          account_id?: string
+          billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
+          category?: string
+          cost_cents?: number
+          created_at?: string
+          currency?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          next_renewal_date?: string | null
+          notes?: string | null
+          requested_by?: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          vendor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_requests_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approval_requests_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
           },
         ]
       }
