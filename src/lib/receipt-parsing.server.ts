@@ -10,7 +10,7 @@ import {
 } from "./receipt-parsing";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.5-flash";
+const MODEL = "google/gemini-3.6-flash";
 
 const nullableString = { type: ["string", "null"] } as const;
 
