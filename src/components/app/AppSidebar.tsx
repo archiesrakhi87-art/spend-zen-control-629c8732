@@ -1,5 +1,16 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Receipt, LineChart, Settings, LogOut, ShieldCheck, Webhook, Users, History } from "lucide-react";
+import {
+  LayoutDashboard,
+  Receipt,
+  LineChart,
+  Settings,
+  LogOut,
+  ShieldCheck,
+  Webhook,
+  Users,
+  History,
+  ClipboardCheck,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -14,12 +25,17 @@ import {
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { PlanIndicator } from "./PlanIndicator";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useWorkspace } from "@/lib/workspace-context";
+import { getApprovalOverview } from "@/lib/approvals.functions";
+import type { ApprovalRequestRow } from "@/lib/approvals";
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Subscriptions", url: "/subscriptions", icon: Receipt },
   { title: "Insights", url: "/insights", icon: LineChart },
+  { title: "Approvals", url: "/approvals", icon: ClipboardCheck },
   { title: "Members", url: "/members", icon: Users },
   { title: "Audit log", url: "/audit", icon: History },
   { title: "Webhooks", url: "/webhooks", icon: Webhook },
@@ -30,6 +46,18 @@ export function AppSidebar() {
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { currentAccount } = useWorkspace();
+  const loadApprovals = useServerFn(getApprovalOverview);
+
+  const { data: approvals } = useQuery({
+    queryKey: ["approvals", currentAccount?.id],
+    queryFn: () => loadApprovals({ data: { account_id: currentAccount!.id } }),
+    enabled: !!currentAccount,
+  });
+
+  const pendingApprovals = approvals?.context.enabled
+    ? ((approvals.requests ?? []) as ApprovalRequestRow[]).filter((r) => r.status === "pending").length
+    : 0;
 
   async function handleSignOut() {
     await qc.cancelQueries();
@@ -61,6 +89,11 @@ export function AppSidebar() {
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
+                      {item.url === "/approvals" && pendingApprovals > 0 && (
+                        <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                          {pendingApprovals}
+                        </span>
+                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

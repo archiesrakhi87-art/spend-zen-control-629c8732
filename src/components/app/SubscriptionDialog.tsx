@@ -100,8 +100,13 @@ export function SubscriptionDialog({
         },
       });
     },
-    onSuccess: () => {
-      toast.success(editing?.id ? "Subscription updated" : "Subscription added");
+    onSuccess: (result: any) => {
+      if (result?.pending) {
+        toast.success("Sent for approval — an approver will review it shortly.");
+        qc.invalidateQueries({ queryKey: ["approvals", accountId] });
+      } else {
+        toast.success(editing?.id ? "Subscription updated" : "Subscription added");
+      }
       qc.invalidateQueries({ queryKey: ["subscriptions", accountId] });
       onOpenChange(false);
     },
