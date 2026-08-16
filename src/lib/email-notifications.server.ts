@@ -26,7 +26,7 @@ export async function sendNotificationEmail(
   } catch (err) {
     if (err instanceof EmailAPIError) {
       console.error(`Notification email failed [${err.code}]`);
-      return { sent: false, reason: err.code };
+      return { sent: false, reason: err.code ?? "error" };
     }
     console.error("Notification email failed:", err);
     return { sent: false, reason: "error" };
