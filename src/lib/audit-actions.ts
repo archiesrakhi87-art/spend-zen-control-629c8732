@@ -64,3 +64,9 @@ export const AUDIT_CATEGORIES = [
 export function auditActionLabel(action: string): string {
   return AUDIT_ACTION_LABELS[action] ?? action;
 }
+
+/** Human-readable group for an action, derived from its "<group>.<verb>" name. */
+export function auditActionCategory(action: string): string {
+  const match = AUDIT_CATEGORIES.find((c) => c.prefix && action.startsWith(c.prefix));
+  return match ? match.label : "Other";
+}
