@@ -22,6 +22,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useWorkspace } from "@/lib/workspace-context";
 import { BillingSettingsCard } from "@/components/app/BillingSettingsCard";
+import { ImportReceiptDialog } from "@/components/app/ImportReceiptDialog";
+import { SubscriptionDialog } from "@/components/app/SubscriptionDialog";
+import { listSubscriptions } from "@/lib/subscriptions.functions";
+import { findVendorMatch, toSubscriptionDraft, type ParsedReceipt } from "@/lib/receipt-parsing";
 import { supabase } from "@/integrations/supabase/client";
 import {
   exportMyData,
@@ -54,6 +58,20 @@ function Settings() {
   const [priceIncPct, setPriceIncPct] = useState(10);
   const [renewalOn, setRenewalOn] = useState(true);
   const [priceOn, setPriceOn] = useState(true);
+  const [importOpen, setImportOpen] = useState(false);
+  const [reviewDraft, setReviewDraft] = useState<any>(null);
+  const fetchSubs = useServerFn(listSubscriptions);
+
+  const { data: subsForMatch } = useQuery({
+    queryKey: ["subscriptions", currentAccount?.id],
+    queryFn: () => fetchSubs({ data: { account_id: currentAccount!.id } }),
+    enabled: !!currentAccount && importOpen,
+  });
+
+  function handleParsed(parsed: ParsedReceipt) {
+    const match = findVendorMatch((subsForMatch ?? []) as any[], parsed.vendor);
+    setReviewDraft(toSubscriptionDraft(parsed, match as any));
+  }
 
   const { data: prefs } = useQuery({
     queryKey: ["prefs", currentAccount?.id],
@@ -175,18 +193,19 @@ function Settings() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Email receipt scanning</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Email receipt import</CardTitle></CardHeader>
         <CardContent className="flex items-start gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-md bg-muted text-muted-foreground">
             <Mail className="h-5 w-5" />
           </span>
           <div className="flex-1">
-            <div className="font-medium">Connect your email <span className="ml-2 text-xs text-muted-foreground">(coming soon)</span></div>
+            <div className="font-medium">Import a receipt email</div>
             <p className="text-sm text-muted-foreground">
-              Optional. When enabled, we'll scan for subscription receipts with read-only OAuth. Revoke access anytime.
+              Paste or upload a billing receipt and we'll extract the vendor, amount, billing frequency and next
+              renewal date for you to review. Automatic inbox scanning with read-only OAuth is coming later.
             </p>
           </div>
-          <Button variant="outline" disabled>Coming soon</Button>
+          <Button variant="outline" onClick={() => setImportOpen(true)}>Import receipt</Button>
         </CardContent>
       </Card>
 
@@ -251,6 +270,19 @@ function Settings() {
           </p>
         </CardContent>
       </Card>
+
+      <ImportReceiptDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        accountId={currentAccount.id}
+        onParsed={handleParsed}
+      />
+      <SubscriptionDialog
+        open={!!reviewDraft}
+        onOpenChange={(o) => !o && setReviewDraft(null)}
+        accountId={currentAccount.id}
+        editing={reviewDraft}
+      />
     </div>
   );
 }
