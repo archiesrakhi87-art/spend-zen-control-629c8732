@@ -78,13 +78,13 @@ const SAMPLE_CARDS = [
     name: "Adobe CC",
     price: "$52.99",
     meta: "Auto-renew on",
-    className: "top-24 right-24 -rotate-3 bg-brand-amber text-ink animate-float-slower",
+    className: "top-16 right-44 -rotate-3 bg-brand-amber text-ink animate-float-slower",
   },
   {
     name: "Spotify",
     price: "$9.99",
     meta: "Household plan",
-    className: "bottom-0 right-6 rotate-12 bg-brand-violet text-on-brand animate-float-slow",
+    className: "bottom-0 right-0 rotate-12 bg-brand-violet text-on-brand animate-float-slow",
   },
 ];
 
