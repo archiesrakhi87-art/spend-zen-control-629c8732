@@ -175,18 +175,19 @@ function Settings() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Email receipt scanning</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Email receipt import</CardTitle></CardHeader>
         <CardContent className="flex items-start gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-md bg-muted text-muted-foreground">
             <Mail className="h-5 w-5" />
           </span>
           <div className="flex-1">
-            <div className="font-medium">Connect your email <span className="ml-2 text-xs text-muted-foreground">(coming soon)</span></div>
+            <div className="font-medium">Import a receipt email</div>
             <p className="text-sm text-muted-foreground">
-              Optional. When enabled, we'll scan for subscription receipts with read-only OAuth. Revoke access anytime.
+              Paste or upload a billing receipt and we'll extract the vendor, amount, billing frequency and next
+              renewal date for you to review. Automatic inbox scanning with read-only OAuth is coming later.
             </p>
           </div>
-          <Button variant="outline" disabled>Coming soon</Button>
+          <Button variant="outline" onClick={() => setImportOpen(true)}>Import receipt</Button>
         </CardContent>
       </Card>
 
