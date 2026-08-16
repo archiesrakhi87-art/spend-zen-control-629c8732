@@ -30,6 +30,12 @@ export const MEMBER_ADMIN_ROLES: AppRole[] = ["owner", "admin", "household_manag
 /** Roles that may read the audit log. */
 export const AUDIT_VIEWER_ROLES: AppRole[] = ["owner", "admin", "finance_manager", "household_manager"];
 
+/** Roles that may approve or decline subscription requests. */
+export const APPROVER_ROLES: AppRole[] = ["owner", "admin", "finance_manager", "approver"];
+
+/** Roles that may change the workspace approval threshold. */
+export const APPROVAL_ADMIN_ROLES: AppRole[] = ["owner", "admin"];
+
 export const BUSINESS_ROLES: AppRole[] = ["admin", "finance_manager", "approver", "team_lead", "member"];
 export const PERSONAL_ROLES: AppRole[] = ["household_manager", "household_member"];
 
@@ -43,4 +49,8 @@ export function roleLabel(role: string): string {
 
 export function canManageMembers(role?: string | null): boolean {
   return !!role && MEMBER_ADMIN_ROLES.includes(role as AppRole);
+}
+
+export function canApproveRequests(role?: string | null): boolean {
+  return !!role && APPROVER_ROLES.includes(role as AppRole);
 }
