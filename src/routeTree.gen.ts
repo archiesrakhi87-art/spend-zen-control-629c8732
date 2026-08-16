@@ -28,6 +28,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicCronReportUsageRouteImport } from './routes/api/public/cron/report-usage'
+import { Route as ApiPublicCronNotificationsRouteImport } from './routes/api/public/cron/notifications'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -126,6 +127,12 @@ const ApiPublicCronReportUsageRoute =
     path: '/api/public/cron/report-usage',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronNotificationsRoute =
+  ApiPublicCronNotificationsRouteImport.update({
+    id: '/api/public/cron/notifications',
+    path: '/api/public/cron/notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/webhooks': typeof AuthenticatedWebhooksRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -164,6 +172,7 @@ export interface FileRoutesByTo {
   '/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/webhooks': typeof AuthenticatedWebhooksRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -186,6 +195,7 @@ export interface FileRoutesById {
   '/_authenticated/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/_authenticated/webhooks': typeof AuthenticatedWebhooksRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/subscriptions'
     | '/webhooks'
     | '/invite/$token'
+    | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/subscriptions'
     | '/webhooks'
     | '/invite/$token'
+    | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
   id:
@@ -249,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated/subscriptions'
     | '/_authenticated/webhooks'
     | '/invite/$token'
+    | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
@@ -264,6 +277,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ApiPublicCronNotificationsRoute: typeof ApiPublicCronNotificationsRoute
   ApiPublicCronReportUsageRoute: typeof ApiPublicCronReportUsageRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
@@ -403,6 +417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronReportUsageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/notifications': {
+      id: '/api/public/cron/notifications'
+      path: '/api/public/cron/notifications'
+      fullPath: '/api/public/cron/notifications'
+      preLoaderRoute: typeof ApiPublicCronNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -440,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ApiPublicCronNotificationsRoute: ApiPublicCronNotificationsRoute,
   ApiPublicCronReportUsageRoute: ApiPublicCronReportUsageRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
