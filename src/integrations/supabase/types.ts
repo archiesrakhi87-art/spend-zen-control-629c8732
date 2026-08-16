@@ -411,6 +411,60 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          account_id: string
+          body: string
+          created_at: string
+          event_date: string
+          id: string
+          read_at: string | null
+          subscription_id: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          body: string
+          created_at?: string
+          event_date?: string
+          id?: string
+          read_at?: string | null
+          subscription_id?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          body?: string
+          created_at?: string
+          event_date?: string
+          id?: string
+          read_at?: string | null
+          subscription_id?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outbound_emails: {
         Row: {
           account_id: string | null
@@ -546,6 +600,48 @@ export type Database = {
           status?: string
         }
         Relationships: []
+      }
+      subscription_price_history: {
+        Row: {
+          account_id: string
+          changed_at: string
+          id: string
+          new_cost_cents: number
+          old_cost_cents: number
+          subscription_id: string
+        }
+        Insert: {
+          account_id: string
+          changed_at?: string
+          id?: string
+          new_cost_cents: number
+          old_cost_cents: number
+          subscription_id: string
+        }
+        Update: {
+          account_id?: string
+          changed_at?: string
+          id?: string
+          new_cost_cents?: number
+          old_cost_cents?: number
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_price_history_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_price_history_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscriptions: {
         Row: {
