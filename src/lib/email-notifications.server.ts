@@ -1,15 +1,12 @@
-/**
- * Server-only email delivery for notifications.
- *
- * App email sending is wired here once the sender domain is verified and the
- * email templates are scaffolded. Until then this reports `email_not_configured`
- * so the in-app notification centre keeps working without failing sends.
- */
+/** Server-only email delivery for notification alerts. */
 
+import { EmailAPIError } from "@lovable.dev/email-js";
+import { sendTemplateEmail } from "./email-templates/send-email";
 import { NOTIFICATION_TYPES, type NotificationType } from "./notifications";
 
 export type EmailSendResult = { sent: boolean; reason?: string };
 
+/** Registered template name for each notification type. */
 export const TEMPLATE_FOR_TYPE: Record<NotificationType, string> = {
   [NOTIFICATION_TYPES.renewalReminder]: "renewal-reminder",
   [NOTIFICATION_TYPES.priceIncrease]: "price-increase",
@@ -21,15 +18,16 @@ export async function sendNotificationEmail(
 ): Promise<EmailSendResult> {
   const template = TEMPLATE_FOR_TYPE[notification.type];
   try {
-    const mod = (await import(
-      /* @vite-ignore */ ["@", "lib", "email-templates", "send-email"].join("/")
-    ).catch(() => null)) as any;
-    if (!mod?.sendTemplateEmail) return { sent: false, reason: "email_not_configured" };
-    return await mod.sendTemplateEmail(template, to, {
+    const result = await sendTemplateEmail(template, to, {
       templateData: { title: notification.title, body: notification.body },
       idempotencyKey: `${template}-${notification.id}`,
     });
+    return result.sent ? { sent: true } : { sent: false, reason: result.reason };
   } catch (err) {
+    if (err instanceof EmailAPIError) {
+      console.error(`Notification email failed [${err.code}]`);
+      return { sent: false, reason: err.code };
+    }
     console.error("Notification email failed:", err);
     return { sent: false, reason: "error" };
   }
