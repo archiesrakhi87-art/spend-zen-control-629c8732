@@ -78,13 +78,13 @@ const SAMPLE_CARDS = [
     name: "Adobe CC",
     price: "$52.99",
     meta: "Auto-renew on",
-    className: "top-16 right-44 -rotate-3 bg-brand-amber text-ink animate-float-slower",
+    className: "top-48 right-56 -rotate-3 bg-brand-amber text-ink animate-float-slower",
   },
   {
     name: "Spotify",
     price: "$9.99",
     meta: "Household plan",
-    className: "bottom-0 right-0 rotate-12 bg-brand-violet text-on-brand animate-float-slow",
+    className: "bottom-0 right-4 rotate-12 bg-brand-violet text-on-brand animate-float-slow",
   },
 ];
 
@@ -138,7 +138,7 @@ function Hero() {
           </p>
         </div>
 
-        <div aria-hidden="true" className="relative hidden h-[520px] lg:col-span-5 lg:block">
+        <div aria-hidden="true" className="relative hidden h-[560px] lg:col-span-5 lg:block">
           {SAMPLE_CARDS.map((card) => (
             <div
               key={card.name}

@@ -117,7 +117,7 @@ export function PlanCard({
       }`}
     >
       {highlighted && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-2 border-ink bg-brand-violet text-on-brand uppercase tracking-widest">
+        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap border-2 border-ink bg-brand-violet text-on-brand uppercase tracking-widest">
           Most popular
         </Badge>
       )}
