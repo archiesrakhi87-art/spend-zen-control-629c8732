@@ -72,3 +72,41 @@ export function extractEmailText(raw: string): string {
 
   return text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_RECEIPT_CHARS);
 }
+
+export type SubscriptionDraft = {
+  id?: string;
+  vendor: string;
+  cost_cents: number;
+  billing_cycle: string;
+  category: string;
+  status: string;
+  next_renewal_date: string | null;
+  notes: string | null;
+};
+
+/**
+ * Maps a parsed receipt onto the subscription form shape, merging into an existing
+ * subscription for the same vendor so imports update instead of duplicating.
+ */
+export function toSubscriptionDraft(
+  parsed: ParsedReceipt,
+  existing?: { id: string; vendor: string; cost_cents: number; billing_cycle: string; category: string; status: string; next_renewal_date: string | null; notes: string | null } | null,
+): SubscriptionDraft {
+  return {
+    ...(existing ? { id: existing.id } : {}),
+    vendor: parsed.vendor ?? existing?.vendor ?? "",
+    cost_cents: parsed.cost_cents ?? existing?.cost_cents ?? 0,
+    billing_cycle: parsed.billing_cycle ?? existing?.billing_cycle ?? "monthly",
+    category: parsed.category ?? existing?.category ?? "Other",
+    status: parsed.status ?? existing?.status ?? "active",
+    next_renewal_date: parsed.next_renewal_date ?? existing?.next_renewal_date ?? null,
+    notes: parsed.notes ?? existing?.notes ?? null,
+  };
+}
+
+/** Finds an existing subscription with the same vendor (case-insensitive). */
+export function findVendorMatch<T extends { vendor: string }>(rows: T[], vendor: string | null): T | null {
+  if (!vendor) return null;
+  const needle = vendor.trim().toLowerCase();
+  return rows.find((r) => r.vendor.trim().toLowerCase() === needle) ?? null;
+}
