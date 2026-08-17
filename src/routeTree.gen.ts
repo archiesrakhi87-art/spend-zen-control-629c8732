@@ -19,6 +19,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as GuidesHowToCancelSubscriptionsRouteImport } from './routes/guides.how-to-cancel-subscriptions'
 import { Route as AuthenticatedWebhooksRouteImport } from './routes/_authenticated/webhooks'
 import { Route as AuthenticatedSubscriptionsRouteImport } from './routes/_authenticated/subscriptions'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -81,6 +82,12 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidesHowToCancelSubscriptionsRoute =
+  GuidesHowToCancelSubscriptionsRouteImport.update({
+    id: '/guides/how-to-cancel-subscriptions',
+    path: '/guides/how-to-cancel-subscriptions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedWebhooksRoute = AuthenticatedWebhooksRouteImport.update({
   id: '/webhooks',
   path: '/webhooks',
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/webhooks': typeof AuthenticatedWebhooksRoute
+  '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
@@ -187,6 +195,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/webhooks': typeof AuthenticatedWebhooksRoute
+  '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
@@ -212,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/subscriptions': typeof AuthenticatedSubscriptionsRoute
   '/_authenticated/webhooks': typeof AuthenticatedWebhooksRoute
+  '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscriptions'
     | '/webhooks'
+    | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscriptions'
     | '/webhooks'
+    | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
@@ -284,6 +296,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/subscriptions'
     | '/_authenticated/webhooks'
+    | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
@@ -301,6 +314,7 @@ export interface RootRouteChildren {
   RefundsRoute: typeof RefundsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  GuidesHowToCancelSubscriptionsRoute: typeof GuidesHowToCancelSubscriptionsRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiPublicCronNotificationsRoute: typeof ApiPublicCronNotificationsRoute
   ApiPublicCronReportUsageRoute: typeof ApiPublicCronReportUsageRoute
@@ -378,6 +392,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/how-to-cancel-subscriptions': {
+      id: '/guides/how-to-cancel-subscriptions'
+      path: '/guides/how-to-cancel-subscriptions'
+      fullPath: '/guides/how-to-cancel-subscriptions'
+      preLoaderRoute: typeof GuidesHowToCancelSubscriptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/webhooks': {
@@ -502,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundsRoute: RefundsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  GuidesHowToCancelSubscriptionsRoute: GuidesHowToCancelSubscriptionsRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiPublicCronNotificationsRoute: ApiPublicCronNotificationsRoute,
   ApiPublicCronReportUsageRoute: ApiPublicCronReportUsageRoute,
