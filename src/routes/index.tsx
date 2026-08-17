@@ -3,6 +3,7 @@ import { ShieldCheck, Mail, Users, LineChart, Bell, Lock, ArrowRight, Check } fr
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { LaunchVideo } from "@/components/marketing/LaunchVideo";
 import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
@@ -57,6 +58,7 @@ function Landing() {
     <div className="min-h-screen bg-background overflow-x-hidden">
       <SiteHeader />
       <Hero />
+      <LaunchVideo />
       <TrustStrip />
       <Features />
       <Modes />
