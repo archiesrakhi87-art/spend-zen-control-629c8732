@@ -87,6 +87,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Track, control, and optimize recurring subscriptions for teams and households. No bank account linking required.",
       },
       { name: "author", content: "SpendZen" },
+      {
+        name: "google-site-verification",
+        content: "GP3ajZGj0Hq_ylNw9BE8PR7oOTXSFLger14UIsbc_BA",
+      },
       { property: "og:title", content: "SpendZen — Subscription Spend Management" },
       {
         property: "og:description",
