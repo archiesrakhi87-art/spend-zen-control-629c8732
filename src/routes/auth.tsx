@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ShieldCheck, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { checkSupabaseEnv, verifySupabaseEnv, type SupabaseEnvStatus } from "@/lib/env-check";
 
 const searchSchema = z.object({
@@ -158,9 +159,7 @@ function AuthPage() {
     <div className="min-h-screen grid md:grid-cols-2">
       <div className="hidden md:flex flex-col justify-between bg-primary text-primary-foreground p-10">
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-white/10">
-            <ShieldCheck className="h-4 w-4" />
-          </span>
+          <Logo size={32} className="rounded-md bg-white/10" />
           SpendZen
         </Link>
         <div>

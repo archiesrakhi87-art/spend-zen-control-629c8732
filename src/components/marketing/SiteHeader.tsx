@@ -1,15 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/Logo";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b-4 border-ink bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-foreground">
-          <span className="grid h-9 w-9 place-items-center border-2 border-ink bg-brand-orange text-on-brand shadow-hard-sm">
-            <ShieldCheck className="h-4 w-4" />
-          </span>
+          <Logo size={36} />
           SpendZen
         </Link>
         <nav className="hidden items-center gap-6 md:flex text-sm font-medium text-muted-foreground">
