@@ -13,6 +13,9 @@ export function SiteFooter() {
         <div className="flex flex-col gap-2 opacity-70">
           <div className="font-display font-bold uppercase tracking-widest text-brand-amber opacity-100">Product</div>
           <Link to="/pricing" className="hover:text-brand-amber transition-colors">Pricing</Link>
+          <Link to="/guides/how-to-cancel-subscriptions" className="hover:text-brand-amber transition-colors">
+            How to cancel subscriptions
+          </Link>
           <Link to="/auth" className="hover:text-brand-amber transition-colors">Sign in</Link>
         </div>
         <div className="flex flex-col gap-2 opacity-70">
