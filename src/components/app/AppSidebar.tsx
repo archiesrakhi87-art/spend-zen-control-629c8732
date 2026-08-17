@@ -5,12 +5,12 @@ import {
   LineChart,
   Settings,
   LogOut,
-  ShieldCheck,
   Webhook,
   Users,
   History,
   ClipboardCheck,
 } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import {
   Sidebar,
   SidebarContent,
@@ -70,9 +70,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2 px-2 py-2 text-sidebar-foreground">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-            <ShieldCheck className="h-4 w-4" />
-          </span>
+          <Logo size={32} />
           <span className="font-semibold group-data-[collapsible=icon]:hidden">SpendZen</span>
         </div>
         <div className="px-1 pb-1 group-data-[collapsible=icon]:hidden">
