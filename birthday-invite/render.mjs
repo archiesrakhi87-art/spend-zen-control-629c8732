@@ -19,11 +19,22 @@ const browser = await chromium.launch({ args: ["--force-device-scale-factor=1", 
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => console.error("PAGE ERROR:", e.message));
 page.on("console", (m) => { if (m.type() === "error") console.error("console:", m.text()); });
-await page.goto(pathToFileURL(path.join(here, "index.html")).href);
+const STILL = args.includes("--still");
+await page.goto(pathToFileURL(path.join(here, "index.html")).href + (STILL ? "?still" : ""));
 await page.evaluate(() => window.ready);
 await page.waitForTimeout(300);
 
 const stage = page.locator("#stage");
+
+if (STILL) {
+  fs.mkdirSync(path.join(here, "out"), { recursive: true });
+  await page.evaluate(() => window.renderAt(6));
+  await stage.screenshot({ path: path.join(here, "out", "Praneel-Prisha-Invitation-Card.png") });
+  await stage.screenshot({ path: path.join(here, "out", "Praneel-Prisha-Invitation-Card.jpg"), type: "jpeg", quality: 95 });
+  await browser.close();
+  console.log("wrote still card");
+  process.exit(0);
+}
 
 if (previewIdx >= 0) {
   fs.mkdirSync(path.join(here, "preview"), { recursive: true });

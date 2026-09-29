@@ -443,8 +443,8 @@
     time: icon('<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>'),
     pin: icon('<path d="M16 29s-9-8.4-9-15a9 9 0 0118 0c0 6.600-9 15-9 15z"/><circle cx="16" cy="14" r="3.4"/>'),
   };
-  function infoRow(top, icoKey, text, cls) {
-    const row = div("inforow " + cls, s4, { top: top + "px", left: CARD.x + 60 + "px", width: CARD.w - 120 + "px" });
+  function infoRow(top, icoKey, text, cls, parent) {
+    const row = div("inforow " + cls, parent || s4, { top: top + "px", left: CARD.x + 60 + "px", width: CARD.w - 120 + "px" });
     row.innerHTML = `<span class="ico">${ICONS[icoKey]}</span><span class="tx"></span>`;
     row.querySelector(".tx").textContent = text;
     return row;
@@ -523,6 +523,39 @@
     const pulse = Math.max(...[T1, T2, T3, T4].map((T) => clamp(1 - Math.abs(t - T) / 0.38)));
     bloom.style.opacity = (pulse * 0.6).toFixed(3);
   });
+
+  // ═════════ STILL CARD (index.html?still) — static 1080×1920 invitation ═════════
+  const STILL = /[?&]still/.test(location.search);
+  const s6 = div("scene", stage);
+  {
+    const SF = { x: 260, y: 440, w: 560, h: 720 };
+    const nm = textLayer(s6, "script huge", 540, 160, 960, [TXT.names]);
+    const tn = textLayer(s6, "serif mid2", 540, 335, 900, [TXT.turning], { hilite: true });
+    const fr = archFrame(s6, SF.x, SF.y, SF.w, SF.h);
+    coverImg(fr.inner, P.media.hero, SF.w - 24, SF.h - 24);
+    bouquet(s6, SF.x + 510, SF.y + 84, 1.0, 3, -20); bouquet(s6, SF.x + 40, SF.y + 690, 1.0, 8, 160);
+    const bf = A.butterfly({ colors: ["#ff8fb8", "#ffd0a6", "#c2a6f5"] }), cr = A.car();
+    [bf.el, cr.el].forEach((e) => { abs(e); s6.appendChild(e); });
+    bf.setFlap(0.85); place(bf.el, 905, 690, 0.95, 12, 105, 95);
+    place(cr.el, 150, 1160, 0.85, 0, 160, 190);
+    const PN = { x: 90, y: 1215, w: 900, h: 560 };
+    div("card", s6, { left: PN.x + "px", top: PN.y + "px", width: PN.w + "px", height: PN.h + "px", opacity: 1 });
+    div("card-in", s6, { left: PN.x + 22 + "px", top: PN.y + 22 + "px", width: PN.w - 44 - 6 + "px", height: PN.h - 44 - 6 + "px", zIndex: 6 });
+    const inv = textLayer(s6, "serif invite2", 540, PN.y + 50, 780, [TXT.invite]);
+    const rows = [];
+    let y = PN.y + 200;
+    const row = (k, txt, cls) => { if (!txt) return; const r = infoRow(y, k, txt, cls, s6); r.style.opacity = 1; r.style.left = PN.x + 60 + "px"; r.style.width = PN.w - 120 + "px"; r.style.zIndex = 20; y += 82; };
+    row("date", TXT.date, "qs still"); row("time", TXT.time, "qs still"); row("pin", TXT.venue, "qs venue still");
+    const rv = TXT.rsvp ? textLayer(s6, "serif rsvp", 540, PN.y + PN.h - 105, 760, [TXT.rsvp]) : null;
+    const all = [nm, tn, inv, rv].filter(Boolean);
+    updaters.push((t) => {
+      if (!STILL) { s6.style.display = "none"; return; }
+      [s1, s2, s3, s4, s5, bloom, fade].forEach((e) => (e.style.display = "none"));
+      bgWrap.style.filter = "none";
+      all.forEach((l) => l.show(99, 0));
+      s6.style.display = "block"; s6.style.opacity = 1;
+    });
+  }
 
   // ── clip preloading + entry point ───────────────────────────
   const imgs = [...document.images, ...clipA.frames, ...clipB.frames];
