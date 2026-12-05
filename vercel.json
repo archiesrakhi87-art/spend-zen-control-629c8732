@@ -3,5 +3,9 @@
   "buildCommand": "bun run build",
   "outputDirectory": ".vercel/output",
   "framework": null,
-  "installCommand": "bun install"
+  "installCommand": "bun install",
+  "crons": [
+    { "path": "/api/public/cron/notifications", "schedule": "0 9 * * *" },
+    { "path": "/api/public/cron/report-usage", "schedule": "0 10 * * *" }
+  ]
 }
