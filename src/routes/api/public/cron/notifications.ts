@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** Daily notification sweep: renewal reminders + price-increase alerts. Call with `x-cron-secret: $CRON_SECRET`. */
+/** Daily notification sweep: renewal reminders + price-increase alerts. */
 export const Route = createFileRoute("/api/public/cron/notifications")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env["CRON_SECRET"];
-        const provided = request.headers.get("x-cron-secret");
-        if (!expected || !provided || provided !== expected) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const authResponse = await authenticateCronRequest(request);
+        if (authResponse) return authResponse;
         try {
           const { runNotificationSweep } = await import("@/lib/notifications.server");
           return Response.json(await runNotificationSweep());

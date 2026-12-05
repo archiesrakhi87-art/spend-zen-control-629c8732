@@ -32,6 +32,7 @@ import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/l
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicCronReportUsageRouteImport } from './routes/api/public/cron/report-usage'
 import { Route as ApiPublicCronNotificationsRouteImport } from './routes/api/public/cron/notifications'
+import { Route as ApiPublicCronExpireGraceRouteImport } from './routes/api/public/cron/expire-grace'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -153,6 +154,12 @@ const ApiPublicCronNotificationsRoute =
     path: '/api/public/cron/notifications',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronExpireGraceRoute =
+  ApiPublicCronExpireGraceRouteImport.update({
+    id: '/api/public/cron/expire-grace',
+    path: '/api/public/cron/expire-grace',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/webhooks': typeof AuthenticatedWebhooksRoute
   '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/expire-grace': typeof ApiPublicCronExpireGraceRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -197,6 +205,7 @@ export interface FileRoutesByTo {
   '/webhooks': typeof AuthenticatedWebhooksRoute
   '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/expire-grace': typeof ApiPublicCronExpireGraceRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -223,6 +232,7 @@ export interface FileRoutesById {
   '/_authenticated/webhooks': typeof AuthenticatedWebhooksRoute
   '/guides/how-to-cancel-subscriptions': typeof GuidesHowToCancelSubscriptionsRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/api/public/cron/expire-grace': typeof ApiPublicCronExpireGraceRoute
   '/api/public/cron/notifications': typeof ApiPublicCronNotificationsRoute
   '/api/public/cron/report-usage': typeof ApiPublicCronReportUsageRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
+    | '/api/public/cron/expire-grace'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
+    | '/api/public/cron/expire-grace'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
@@ -298,6 +310,7 @@ export interface FileRouteTypes {
     | '/_authenticated/webhooks'
     | '/guides/how-to-cancel-subscriptions'
     | '/invite/$token'
+    | '/api/public/cron/expire-grace'
     | '/api/public/cron/notifications'
     | '/api/public/cron/report-usage'
     | '/api/public/payments/webhook'
@@ -316,6 +329,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   GuidesHowToCancelSubscriptionsRoute: typeof GuidesHowToCancelSubscriptionsRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ApiPublicCronExpireGraceRoute: typeof ApiPublicCronExpireGraceRoute
   ApiPublicCronNotificationsRoute: typeof ApiPublicCronNotificationsRoute
   ApiPublicCronReportUsageRoute: typeof ApiPublicCronReportUsageRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -485,6 +499,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/expire-grace': {
+      id: '/api/public/cron/expire-grace'
+      path: '/api/public/cron/expire-grace'
+      fullPath: '/api/public/cron/expire-grace'
+      preLoaderRoute: typeof ApiPublicCronExpireGraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -525,6 +546,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   GuidesHowToCancelSubscriptionsRoute: GuidesHowToCancelSubscriptionsRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ApiPublicCronExpireGraceRoute: ApiPublicCronExpireGraceRoute,
   ApiPublicCronNotificationsRoute: ApiPublicCronNotificationsRoute,
   ApiPublicCronReportUsageRoute: ApiPublicCronReportUsageRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

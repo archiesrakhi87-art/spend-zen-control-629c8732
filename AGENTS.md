@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Authenticate every scheduled public route with the generated managed cron-auth helper; keep monthly metered billing separate from daily grace-period expiry so usage updates are not repeated daily.

@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** Monthly billing maintenance: metered usage + grace-period expiry. Call with `x-cron-secret: $CRON_SECRET`. */
+/** Monthly billing maintenance: metered usage + grace-period expiry. */
 export const Route = createFileRoute("/api/public/cron/report-usage")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env["CRON_SECRET"];
-        const provided = request.headers.get("x-cron-secret");
-        if (!expected || !provided || provided !== expected) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const authResponse = await authenticateCronRequest(request);
+        if (authResponse) return authResponse;
         try {
           const { reportMeteredUsage, expireAllGracePeriods } = await import("@/lib/billing.server");
           const [usage, grace] = await Promise.all([reportMeteredUsage(), expireAllGracePeriods()]);
